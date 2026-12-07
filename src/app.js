@@ -1,30 +1,28 @@
-// app.js is the main entry point for your three.js 8th Wall app.
-
+// app.js : point d'entrée de XmAR (8th Wall + Three.js)
 import {initScenePipelineModule} from './threejs-scene-init'
-import * as THREE from 'three';
+import * as THREE from 'three'
 
 window.THREE = THREE
 
-const onxrloaded = () => {  
-  XR8.addCameraPipelineModules([  // Add camera pipeline modules.
-    // Existing pipeline modules.
-    XR8.GlTextureRenderer.pipelineModule(),      // Draws the camera feed.
-    XR8.Threejs.pipelineModule(),                // Creates a ThreeJS AR Scene.
-    XR8.XrController.pipelineModule(),           // Enables SLAM tracking.
-    LandingPage.pipelineModule(),         // Detects unsupported browsers and gives hints.
-    XRExtras.FullWindowCanvas.pipelineModule(),  // Modifies the canvas to fill the window.
-    XRExtras.Loading.pipelineModule(),           // Manages the loading screen on startup.
-    XRExtras.RuntimeError.pipelineModule(),      // Shows an error image on runtime error.
-    // Custom pipeline modules.
-    initScenePipelineModule(),  // Sets up the threejs camera and scene content.
+// Échelle : 'absolute' (taille réelle, demande un calibrage) ou 'responsive' (mode simple de secours)
+// On passe en mode simple si l'adresse contient ?mode=simple
+const modeSimple = new URLSearchParams(window.location.search).get('mode') === 'simple'
+window.XMAR_ECHELLE = modeSimple ? 'responsive' : 'absolute'
+
+const onxrloaded = () => {
+  XR8.addCameraPipelineModules([
+    XR8.GlTextureRenderer.pipelineModule(),      // Affiche l'image de la caméra
+    XR8.Threejs.pipelineModule(),                // Crée la scène Three.js
+    XR8.XrController.pipelineModule(),           // Suivi de l'espace (SLAM)
+    LandingPage.pipelineModule(),                // Navigateurs non compatibles
+    XRExtras.FullWindowCanvas.pipelineModule(),  // Plein écran
+    XRExtras.Loading.pipelineModule(),           // Écran de chargement
+    XRExtras.RuntimeError.pipelineModule(),      // Écran d'erreur
+    initScenePipelineModule(),                   // Le sapin XmAR
   ])
 
   const canvas = document.getElementById('camerafeed')
-  console.log(canvas)
-  // Open the camera and start running the camera run loop.
-  // 'absolute' : taille réelle mesurée (plus stable, il faut bouger un peu le téléphone au début)
-  // 'responsive' : taille approximative, démarrage immédiat
-  XR8.XrController.configure({scale: 'responsive'})
+  XR8.XrController.configure({scale: window.XMAR_ECHELLE})
   XR8.run({canvas})
 }
 

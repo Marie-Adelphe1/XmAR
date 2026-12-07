@@ -8,9 +8,10 @@ const HAUTEUR_MODELE = 3.332   // hauteur du fichier sapin.glb
 const TAILLE_DEPART = 1.6      // taille du sapin à la pose, en mètres
 const TAILLE_MIN = 0.5
 const TAILLE_MAX = 2.4
-const HAUTEUR_TELEPHONE = 1.5  // hauteur supposée du téléphone au démarrage
+const HAUTEUR_TELEPHONE = 1.5  // hauteur supposée du téléphone (mode simple)
 const DISTANCE_MAX = 4         // on ne pose pas le sapin à plus de 4 m
-const DUREE_CONSEILS = 6       // secondes d'affichage des conseils au démarrage
+const DUREE_CONSEILS = 6       // secondes d'affichage des conseils au démarrage (mode simple)
+const DELAI_SECOURS = 6        // secondes de mesure avant de passer tout seul en mode simple
 const DEBUG = true             // infos de test en haut de l'écran (à mettre à false avant le lancement)
 
 // Lissage des tremblements
@@ -45,6 +46,9 @@ export const initScenePipelineModule = () => {
   let etatSuivi = ''
   let raisonSuivi = ''
   let debut = null
+  let debutCalibrage = null
+  let bascule = false
+  const echelleReelle = window.XMAR_ECHELLE === 'absolute'
   const raycaster = new THREE.Raycaster()
   const solVirtuel = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0)
   const pointVise = new THREE.Vector3()
@@ -61,6 +65,11 @@ export const initScenePipelineModule = () => {
     boxShadow: '0 4px 14px rgba(0, 0, 0, 0.25)',
     fontFamily: 'Nunito, system-ui, sans-serif', fontSize: '15px', lineHeight: '1.4',
   }
+  // Boutons : texte toujours sur une seule ligne
+  const styleBoutonPrincipal = 'font-family:inherit;font-size:15px;font-weight:800;white-space:nowrap;' +
+    'background:#F3965C;color:#521119;border:none;border-radius:999px;padding:8px 22px;'
+  const styleBoutonSecondaire = 'font-family:inherit;font-size:15px;font-weight:800;white-space:nowrap;' +
+    'background:transparent;color:#521119;border:2px solid #521119;border-radius:999px;padding:6px 20px;'
 
   const creerInterface = () => {
     // Bulle de consigne : elle informe, on ne la touche pas
@@ -73,10 +82,8 @@ export const initScenePipelineModule = () => {
     bulleChoix.innerHTML = `
       <p style="margin:0 0 10px;">Voulez-vous déplacer le sapin ?</p>
       <div style="display:flex;gap:10px;">
-        <button data-choix="oui" style="font-family:inherit;font-size:15px;font-weight:800;
-          background:#F3965C;color:#521119;border:none;border-radius:999px;padding:8px 22px;">Oui</button>
-        <button data-choix="non" style="font-family:inherit;font-size:15px;font-weight:800;
-          background:transparent;color:#521119;border:2px solid #521119;border-radius:999px;padding:6px 20px;">Non</button>
+        <button data-choix="oui" style="${styleBoutonPrincipal}">Oui</button>
+        <button data-choix="non" style="${styleBoutonSecondaire}">Non</button>
       </div>`
     Object.assign(bulleChoix.style, styleBulle, {zIndex: 13, display: 'none'})
     document.body.appendChild(bulleChoix)
@@ -92,7 +99,7 @@ export const initScenePipelineModule = () => {
     // Curseur de taille : il se touche, donc il a la forme d'une pilule
     panneauTaille = document.createElement('div')
     panneauTaille.innerHTML = `
-      <label style="display:flex;align-items:center;gap:12px;">
+      <label style="display:flex;align-items:center;gap:12px;white-space:nowrap;">
         Taille
         <input type="range" min="${TAILLE_MIN}" max="${TAILLE_MAX}" step="0.05"
                value="${TAILLE_DEPART}" style="width:160px;accent-color:#F3965C;">
@@ -124,6 +131,7 @@ export const initScenePipelineModule = () => {
     if (consigne.textContent !== texte) consigne.textContent = texte
   }
 
+  // La taille ne change QUE par le curseur
   const changerTaille = (taille) => {
     if (ensemble) ensemble.scale.setScalar(taille / HAUTEUR_MODELE)
   }
@@ -258,7 +266,6 @@ export const initScenePipelineModule = () => {
   }
 
   // ===== Lisser les tremblements du suivi =====
-  // Petits écarts (bruit du suivi) : on adoucit. Grands écarts (vrais mouvements) : on suit tout de suite.
   const lisserCamera = (camera) => {
     if (!cameraLissee.prete) {
       cameraLissee.position.copy(camera.position)
@@ -319,23 +326,19 @@ export const initScenePipelineModule = () => {
     if (mode === MODE_POSE || mode === MODE_DEPLACEMENT || !ensemble.visible) return
     if (typeof XR8.XrController.hitTest !== 'function') return
 
-    // Où se trouve le pied du sapin sur l'écran ?
     projete.copy(ensemble.position).project(camera)
     const x = (projete.x + 1) / 2
     const y = (1 - projete.y) / 2
     if (projete.z > 1 || x < 0.05 || x > 0.95 || y < 0.05 || y > 0.95) return
 
-    // Que voit 8th Wall à cet endroit ?
     const impacts = XR8.XrController.hitTest(x, y, ['FEATURE_POINT'])
     const sol = impacts.find((i) => i.type === 'DETECTED_SURFACE') ||
                 impacts.find((i) => i.type === 'ESTIMATED_SURFACE')
     if (!sol) return
 
-    // On ne corrige que si le sol trouvé est bien sous le sapin
     const ecartHorizontal = Math.hypot(sol.position.x - ensemble.position.x, sol.position.z - ensemble.position.z)
     if (ecartHorizontal > 0.5) return
 
-    // Correction très douce de la hauteur, pour qu'on ne la voie pas
     ensemble.position.y += (sol.position.y - ensemble.position.y) * 0.05
     ombre.position.y = ensemble.position.y
   }
@@ -370,6 +373,9 @@ export const initScenePipelineModule = () => {
     if (raisonSuivi === 'EXCESSIVE_MOTION') return 'Bougez plus lentement'
     if (raisonSuivi === 'INSUFFICIENT_FEATURES' || raisonSuivi === 'INSUFFICIENT_LIGHT') {
       return 'Visez un sol plus éclairé ou avec des motifs (tapis, parquet)'
+    }
+    if (raisonSuivi === 'INITIALIZING' && echelleReelle) {
+      return "Mesure de la pièce : visez le sol et déplacez lentement le téléphone d'environ un mètre, de gauche à droite."
     }
     return 'Bougez doucement le téléphone de gauche à droite pour scanner la pièce'
   }
@@ -427,10 +433,23 @@ export const initScenePipelineModule = () => {
       // 3. Garder le sapin posé bien collé au sol
       recollerAuSol(camera)
 
-      // 4. Bulle de consigne
-      const conseilsDemarrage = mode === MODE_POSE && debut !== null && t - debut < DUREE_CONSEILS
+      // 4. Si la mesure de la pièce n'aboutit pas, on passe tout seul en mode simple
+      const calibrageEnCours = echelleReelle && raisonSuivi === 'INITIALIZING'
+      if (calibrageEnCours && debutCalibrage === null) debutCalibrage = t
+      if (!calibrageEnCours) debutCalibrage = null
+      if (calibrageEnCours && !bascule && t - debutCalibrage > DELAI_SECOURS) {
+        bascule = true
+        setTimeout(() => {
+          window.location.search = '?mode=simple'
+        }, 2500)
+      }
+
+      // 5. Bulle de consigne
+      const conseilsDemarrage = !echelleReelle && mode === MODE_POSE && debut !== null && t - debut < DUREE_CONSEILS
       if (mode === MODE_QUESTION) {
         ecrireConsigne('')
+      } else if (bascule) {
+        ecrireConsigne("La mesure de la pièce n'aboutit pas sur ce téléphone : on passe en mode simple, un instant…")
       } else if (conseilsDemarrage) {
         ecrireConsigne('Pour un sapin bien stable : une pièce éclairée, un sol avec des motifs et des gestes lents.')
       } else if (onVise && !suiviOk) {
@@ -449,14 +468,14 @@ export const initScenePipelineModule = () => {
         ecrireConsigne('Votre sapin est installé. Tournez autour doucement, ou touchez-le pour le déplacer.')
       }
 
-      // 5. Ambiance : ampoules qui scintillent et étincelles
+      // 6. Ambiance : ampoules qui scintillent et étincelles
       if (materiauLumieres) {
         materiauLumieres.emissiveIntensity = 0.9 + Math.sin(t * 2.3) * 0.3 + Math.sin(t * 5.1) * 0.2
       }
       animerEtincelles(t)
 
       if (zoneDebug) {
-        zoneDebug.textContent = `mode: ${mode} | suivi: ${etatSuivi || 'NORMAL'} ${raisonSuivi} | sol: ${visee.type} | ${visee.distance.toFixed(1)} m`
+        zoneDebug.textContent = `échelle: ${window.XMAR_ECHELLE} | mode: ${mode} | suivi: ${etatSuivi || 'NORMAL'} ${raisonSuivi} | sol: ${visee.type} | ${visee.distance.toFixed(1)} m`
       }
     },
 
