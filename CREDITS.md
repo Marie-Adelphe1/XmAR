@@ -6,3 +6,8 @@ XmAR est construit à partir de l'exemple « three.js World Effects » de 8th Wa
 Sapin : « Stylized Christmas Tree & Decorations » par WillowBoxArt
 (https://sketchfab.com/3d-models/stylized-christmas-tree-decorations-8d2e3a21509245db877d8da8de555b2c),
 sous licence CC BY 4.0. Modèle allégé et recoloré pour XmAR.
+
+Musique
+« We Wish You a Merry Christmas », par abydos_music (Pixabay, piste n° 196020)
+Licence : Pixabay Content License (https://pixabay.com/service/license-summary/)
+Fichier renommé en `musique.mp3`.

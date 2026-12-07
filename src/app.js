@@ -1,24 +1,39 @@
-// app.js : point d'entrée de XmAR (8th Wall + Three.js)
+// app.js : point d'entrée de XmAR (accueil, puis 8th Wall + Three.js)
 import {initScenePipelineModule} from './threejs-scene-init'
+import {lancerAccueil} from './accueil'
 import * as THREE from 'three'
 
 window.THREE = THREE
 
-// Échelle : 'absolute' (taille réelle, demande un calibrage) ou 'responsive' (mode simple de secours)
-// On passe en mode simple si l'adresse contient ?mode=simple
-const modeSimple = new URLSearchParams(window.location.search).get('mode') === 'simple'
+const parametres = new URLSearchParams(window.location.search)
+const modeSimple = parametres.get('mode') === 'simple'
+
+// Échelle : 'absolute' (taille réelle) ou 'responsive' (mode simple de secours)
 window.XMAR_ECHELLE = modeSimple ? 'responsive' : 'absolute'
 
-const onxrloaded = () => {
+// ===== Police Nunito =====
+const police = document.createElement('link')
+police.rel = 'stylesheet'
+police.href = 'https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap'
+document.head.appendChild(police)
+
+// ===== Musique de fond =====
+const musique = new Audio('./media/musique.mp3')
+musique.loop = true
+musique.volume = 0.25
+window.XMAR_MUSIQUE = musique   
+
+// ===== Démarrage de la réalité augmentée =====
+const demarrerXR = () => {
   XR8.addCameraPipelineModules([
-    XR8.GlTextureRenderer.pipelineModule(),      // Affiche l'image de la caméra
-    XR8.Threejs.pipelineModule(),                // Crée la scène Three.js
-    XR8.XrController.pipelineModule(),           // Suivi de l'espace (SLAM)
-    LandingPage.pipelineModule(),                // Navigateurs non compatibles
-    XRExtras.FullWindowCanvas.pipelineModule(),  // Plein écran
-    XRExtras.Loading.pipelineModule(),           // Écran de chargement
-    XRExtras.RuntimeError.pipelineModule(),      // Écran d'erreur
-    initScenePipelineModule(),                   // Le sapin XmAR
+    XR8.GlTextureRenderer.pipelineModule(),     
+    XR8.Threejs.pipelineModule(),                
+    XR8.XrController.pipelineModule(),          
+    LandingPage.pipelineModule(),               
+    XRExtras.FullWindowCanvas.pipelineModule(),  
+    XRExtras.Loading.pipelineModule(),          
+    XRExtras.RuntimeError.pipelineModule(),      
+    initScenePipelineModule(),                   
   ])
 
   const canvas = document.getElementById('camerafeed')
@@ -26,4 +41,7 @@ const onxrloaded = () => {
   XR8.run({canvas})
 }
 
-window.XR8 ? onxrloaded() : window.addEventListener('xrloaded', onxrloaded)
+
+lancerAccueil({musique, sauterAccueil: modeSimple}).then(() => {
+  window.XR8 ? demarrerXR() : window.addEventListener('xrloaded', demarrerXR)
+})
