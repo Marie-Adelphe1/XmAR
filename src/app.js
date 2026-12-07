@@ -22,6 +22,9 @@ const onxrloaded = () => {
   const canvas = document.getElementById('camerafeed')
   console.log(canvas)
   // Open the camera and start running the camera run loop.
+  // 'absolute' : taille réelle mesurée (plus stable, il faut bouger un peu le téléphone au début)
+  // 'responsive' : taille approximative, démarrage immédiat
+  XR8.XrController.configure({scale: 'responsive'})
   XR8.run({canvas})
 }
 
