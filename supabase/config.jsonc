@@ -501,6 +501,12 @@
       "verify_jwt": false,
       "import_map": "./functions/envoyer-avis/deno.json",
       "entrypoint": "./functions/envoyer-avis/index.ts"
+    },
+    "nettoyer-cadeaux": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/nettoyer-cadeaux/deno.json",
+      "entrypoint": "./functions/nettoyer-cadeaux/index.ts"
     }
   }
 }

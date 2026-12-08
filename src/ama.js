@@ -1,4 +1,5 @@
 import {t, langue} from './textes'
+import {ouvrirOffrir} from './offrir'
 
 const URL_AVIS = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/envoyer-avis`
 const URL_LINKEDIN = 'https://www.linkedin.com/in/marie-adelphe-aguessy-a04689275/'
@@ -52,7 +53,6 @@ const STYLES = `
 .am-corps .credits{margin:6px 0 0;font-size:13px;line-height:1.55;color:#6A1E28}
 .am-corps .copyright{margin:22px 0 0;padding-top:16px;border-top:1px solid #F0E2D6;text-align:center;font-size:14px;font-weight:800}
 .am-corps .copyright a{color:#521119;text-underline-offset:3px}
-.am-toast{position:fixed;left:50%;bottom:250px;z-index:40;transform:translateX(-50%);max-width:80%;background:rgba(82,17,25,.92);color:#F6EBDD;font-family:Nunito,system-ui,sans-serif;font-size:14px;font-weight:700;padding:10px 16px;border-radius:14px;text-align:center;transition:opacity .3s}
 `
 
 const ICONE_VOIX = `<svg viewBox="0 0 34 30" aria-hidden="true"><path d="M6 3 H28 a4 4 0 0 1 4 4 V17 a4 4 0 0 1 -4 4 H14 L8 27 V21 H6 a4 4 0 0 1 -4 -4 V7 a4 4 0 0 1 4 -4 Z" fill="#FFFDF9" stroke="#521119" stroke-width="2" stroke-linejoin="round"/><rect class="b" x="10" y="8.5" width="3.4" height="7" rx="1.7" fill="#521119"/><rect class="b" style="animation-delay:.15s" x="15.3" y="6" width="3.4" height="12" rx="1.7" fill="#521119"/><rect class="b" style="animation-delay:.3s" x="20.6" y="8.5" width="3.4" height="7" rx="1.7" fill="#521119"/><path class="x" d="M5 4 L29 26" stroke="#B8232F" stroke-width="3" stroke-linecap="round"/></svg>`
@@ -89,12 +89,6 @@ export const creerInterfaceAma = ({onBasculerVoix, onFermer}) => {
   let panneauVisible = false
   let feuilleOuverte = null
 
-  const toast = (texte) => {
-    const element = creer(`<div class="am-toast">${echapper(texte)}</div>`)
-    document.body.appendChild(element)
-    setTimeout(() => { element.style.opacity = '0' }, 2200)
-    setTimeout(() => element.remove(), 2600)
-  }
 
   const ouvrirFeuille = (titre, contenu) => {
     const voile = creer('<div class="am-voile"></div>')
@@ -172,7 +166,7 @@ export const creerInterfaceAma = ({onBasculerVoix, onFermer}) => {
 
   panneau.addEventListener('click', (event) => {
     const action = event.target.closest('[data-action]')?.dataset.action
-    if (action === 'offrir') toast(t.offrirBientot)
+    if (action === 'offrir') ouvrirOffrir()
     if (action === 'avis') ouvrirAvis()
     if (action === 'infos') ouvrirInfos()
   })
