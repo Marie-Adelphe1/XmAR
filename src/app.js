@@ -1,39 +1,36 @@
-// app.js : point d'entrée de XmAR (accueil, puis 8th Wall + Three.js)
 import {initScenePipelineModule} from './threejs-scene-init'
 import {lancerAccueil} from './accueil'
+import {accueillirCadeau} from './recevoir'
 import * as THREE from 'three'
 
 window.THREE = THREE
 
 const parametres = new URLSearchParams(window.location.search)
 const modeSimple = parametres.get('mode') === 'simple'
+const cadeauRecu = parametres.get('c')
 
-// Échelle : 'absolute' (taille réelle) ou 'responsive' (mode simple de secours)
 window.XMAR_ECHELLE = modeSimple ? 'responsive' : 'absolute'
 
-// ===== Police Nunito =====
 const police = document.createElement('link')
 police.rel = 'stylesheet'
-police.href = 'https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap'
+police.href = 'https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap'
 document.head.appendChild(police)
 
-// ===== Musique de fond =====
 const musique = new Audio('./media/musique.mp3')
 musique.loop = true
 musique.volume = 0.25
-window.XMAR_MUSIQUE = musique   
+window.XMAR_MUSIQUE = musique
 
-// ===== Démarrage de la réalité augmentée =====
 const demarrerXR = () => {
   XR8.addCameraPipelineModules([
-    XR8.GlTextureRenderer.pipelineModule(),     
-    XR8.Threejs.pipelineModule(),                
-    XR8.XrController.pipelineModule(),          
-    LandingPage.pipelineModule(),               
-    XRExtras.FullWindowCanvas.pipelineModule(),  
-    XRExtras.Loading.pipelineModule(),          
-    XRExtras.RuntimeError.pipelineModule(),      
-    initScenePipelineModule(),                   
+    XR8.GlTextureRenderer.pipelineModule(),
+    XR8.Threejs.pipelineModule(),
+    XR8.XrController.pipelineModule(),
+    LandingPage.pipelineModule(),
+    XRExtras.FullWindowCanvas.pipelineModule(),
+    XRExtras.Loading.pipelineModule(),
+    XRExtras.RuntimeError.pipelineModule(),
+    initScenePipelineModule(),
   ])
 
   const canvas = document.getElementById('camerafeed')
@@ -41,7 +38,11 @@ const demarrerXR = () => {
   XR8.run({canvas})
 }
 
+const demarrer = async () => {
+  if (cadeauRecu && /^[0-9a-f-]{36}$/i.test(cadeauRecu)) await accueillirCadeau(cadeauRecu)
+  await lancerAccueil({musique, sauterAccueil: modeSimple})
+  if (window.XR8) demarrerXR()
+  else window.addEventListener('xrloaded', demarrerXR)
+}
 
-lancerAccueil({musique, sauterAccueil: modeSimple}).then(() => {
-  window.XR8 ? demarrerXR() : window.addEventListener('xrloaded', demarrerXR)
-})
+demarrer()

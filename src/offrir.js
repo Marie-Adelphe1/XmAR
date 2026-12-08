@@ -41,6 +41,11 @@ const STYLES = `
 .of-vignette button{position:absolute;right:-6px;top:-6px;width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:#521119;color:#fff;font-size:14px;line-height:1;padding:0}
 .of-ajouter{width:104px;height:120px;border:2px dashed #D9B8A8;border-radius:14px;background:#FFFDF9;color:#521119;font-family:inherit;font-size:13px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
 .of-ajouter b{font-size:28px;line-height:1}
+.of-choix{position:fixed;inset:0;z-index:40;background:rgba(40,10,14,.45);display:flex;align-items:flex-end}
+.of-choix div{width:100%;background:#FFFDF9;border-radius:22px 22px 0 0;padding:16px 20px 26px;box-sizing:border-box}
+.of-choix button{width:100%;min-height:54px;margin-top:10px;border:2px solid #521119;border-radius:999px;background:transparent;color:#521119;font-family:Nunito,system-ui,sans-serif;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px}
+.of-choix button.principal{border:none;background:#521119;color:#F6EBDD}
+.of-choix button.annuler{border:none;min-height:44px}
 .of-astuce{margin:8px 0 0;font-size:12px;line-height:1.4;color:#6A1E28}
 .of-compteur{margin:4px 0 0;text-align:right;font-size:12px;color:#B26C4D}
 .of-note{margin:14px 0 0;font-size:12px;line-height:1.45;color:#6A1E28}
@@ -162,7 +167,8 @@ export const ouvrirOffrir = () => {
           <div class="of-photos">${etat.photos.map((p, i) => `<div class="of-vignette" style="background-image:url(${p.url})"><button type="button" data-retirer="${i}" aria-label="${t.retirer}">×</button></div>`).join('')}
             ${etat.photos.length < PHOTOS_MAX ? `<button type="button" class="of-ajouter" data-action="photo"><b>+</b>${t.ajouter}</button>` : ''}</div>
           <p class="of-astuce">${t.offrirPhotosAstuce}</p>
-          <input type="file" accept="image/*" hidden>
+          <input type="file" accept="image/*" capture="environment" data-source="camera" hidden>
+          <input type="file" accept="image/*" data-source="galerie" hidden>
         </div>
         <div class="of-carte">
           <h3>${ICONES.mot}${t.offrirMot} <em>${t.offrirMotAide}</em></h3>
@@ -182,9 +188,23 @@ export const ouvrirOffrir = () => {
     })
     feuille.querySelector('[name=prenom]').addEventListener('input', majBouton)
 
-    const entree = feuille.querySelector('input[type=file]')
-    feuille.querySelector('[data-action=photo]')?.addEventListener('click', () => entree.click())
-    entree.addEventListener('change', async () => {
+    const entrees = feuille.querySelectorAll('input[type=file]')
+    feuille.querySelector('[data-action=photo]')?.addEventListener('click', () => {
+      const choix = creer(`<div class="of-choix"><div>
+        <button type="button" class="principal" data-source="camera">${t.offrirPrendrePhoto}</button>
+        <button type="button" data-source="galerie">${t.offrirGalerie}</button>
+        <button type="button" class="annuler">${t.annuler}</button></div></div>`)
+      const fermerChoix = () => choix.remove()
+      choix.addEventListener('click', (event) => {
+        const source = event.target.closest('[data-source]')?.dataset.source
+        if (event.target === choix || event.target.closest('.annuler')) return fermerChoix()
+        if (!source) return
+        fermerChoix()
+        feuille.querySelector(`input[data-source=${source}]`).click()
+      })
+      document.body.appendChild(choix)
+    })
+    entrees.forEach((entree) => entree.addEventListener('change', async () => {
       const fichier = entree.files[0]
       if (!fichier) return
       try {
@@ -194,7 +214,7 @@ export const ouvrirOffrir = () => {
         return dessinerComposer(t.offrirPhotoIllisible)
       }
       dessinerComposer()
-    })
+    }))
     feuille.querySelectorAll('[data-retirer]').forEach((bouton) => bouton.addEventListener('click', () => {
       const [photo] = etat.photos.splice(Number(bouton.dataset.retirer), 1)
       URL.revokeObjectURL(photo.url)
