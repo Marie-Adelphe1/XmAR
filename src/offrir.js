@@ -1,5 +1,6 @@
 import {t, langue} from './textes'
 import {appeler, envoyerFichier} from './serveur'
+import {detourer, prechargerDetourage} from './detourage'
 
 const DUREE_MAX_VOIX = 60
 const PHOTOS_MAX = 2
@@ -38,6 +39,9 @@ const STYLES = `
 .of-etat{margin:10px 0 0;display:flex;justify-content:space-between;font-size:13px;font-weight:800}
 .of-photos{display:flex;gap:12px;margin-top:12px}
 .of-vignette{position:relative;width:104px;height:120px;border-radius:14px;background:#F6EBDD center/cover no-repeat}
+.of-vignette span{position:absolute;left:6px;bottom:6px;background:rgba(82,17,25,.85);color:#F6EBDD;font-size:10px;font-weight:800;padding:3px 7px;border-radius:999px}
+.of-vignette.encours{background-size:contain;opacity:.6}
+.of-vignette.figurine{background-size:contain;background-color:#EEF3EC}
 .of-vignette button{position:absolute;right:-6px;top:-6px;width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:#521119;color:#fff;font-size:14px;line-height:1;padding:0}
 .of-ajouter{width:104px;height:120px;border:2px dashed #D9B8A8;border-radius:14px;background:#FFFDF9;color:#521119;font-family:inherit;font-size:13px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
 .of-ajouter b{font-size:28px;line-height:1}
@@ -164,7 +168,7 @@ export const ouvrirOffrir = () => {
         <div class="of-carte" data-zone="voix"></div>
         <div class="of-carte">
           <h3>${ICONES.photo}${t.offrirPhotos} <em>${t.offrirPhotosAide}</em></h3>
-          <div class="of-photos">${etat.photos.map((p, i) => `<div class="of-vignette" style="background-image:url(${p.url})"><button type="button" data-retirer="${i}" aria-label="${t.retirer}">×</button></div>`).join('')}
+          <div class="of-photos">${etat.photos.map((p, i) => `<div class="of-vignette ${p.etat}" style="background-image:url(${p.url})"><span>${p.etat === 'encours' ? t.offrirFigurineEnCours : p.etat === 'figurine' ? t.offrirFigurine : t.offrirPolaroid}</span><button type="button" data-retirer="${i}" aria-label="${t.retirer}">×</button></div>`).join('')}
             ${etat.photos.length < PHOTOS_MAX ? `<button type="button" class="of-ajouter" data-action="photo"><b>+</b>${t.ajouter}</button>` : ''}</div>
           <p class="of-astuce">${t.offrirPhotosAstuce}</p>
           <input type="file" accept="image/*" capture="environment" data-source="camera" hidden>
@@ -190,6 +194,7 @@ export const ouvrirOffrir = () => {
 
     const entrees = feuille.querySelectorAll('input[type=file]')
     feuille.querySelector('[data-action=photo]')?.addEventListener('click', () => {
+      prechargerDetourage()
       const choix = creer(`<div class="of-choix"><div>
         <button type="button" class="principal" data-source="camera">${t.offrirPrendrePhoto}</button>
         <button type="button" data-source="galerie">${t.offrirGalerie}</button>
@@ -207,13 +212,27 @@ export const ouvrirOffrir = () => {
     entrees.forEach((entree) => entree.addEventListener('change', async () => {
       const fichier = entree.files[0]
       if (!fichier) return
+      let photo
       try {
         const blob = await reduirePhoto(fichier)
-        etat.photos.push({blob, url: URL.createObjectURL(blob)})
+        photo = {blob, url: URL.createObjectURL(blob), etat: 'encours'}
+        etat.photos.push(photo)
       } catch (e) {
         return dessinerComposer(t.offrirPhotoIllisible)
       }
       dessinerComposer()
+      let decoupe = null
+      try { decoupe = await detourer(photo.blob) } catch (e) {}
+      if (!etat.photos.includes(photo)) return
+      if (decoupe) {
+        URL.revokeObjectURL(photo.url)
+        photo.blob = decoupe
+        photo.url = URL.createObjectURL(decoupe)
+        photo.etat = 'figurine'
+      } else {
+        photo.etat = 'polaroid'
+      }
+      if (feuille.querySelector('[name=prenom]')) dessinerComposer()
     }))
     feuille.querySelectorAll('[data-retirer]').forEach((bouton) => bouton.addEventListener('click', () => {
       const [photo] = etat.photos.splice(Number(bouton.dataset.retirer), 1)
@@ -229,7 +248,7 @@ export const ouvrirOffrir = () => {
     if (!bouton) return
     const prenom = feuille.querySelector('[name=prenom]').value.trim()
     const texte = feuille.querySelector('[name=texte]').value.trim()
-    bouton.disabled = !prenom || !!etat.enregistrement || (!texte && !etat.voix && !etat.photos.length)
+    bouton.disabled = !prenom || !!etat.enregistrement || etat.photos.some((p) => p.etat === 'encours') || (!texte && !etat.voix && !etat.photos.length)
   }
 
   const dessinerVoix = () => {

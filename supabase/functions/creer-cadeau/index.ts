@@ -1,7 +1,7 @@
 import {aleatoire, base, empreinte, filtrer, lireJson, repondre, SEAU, traceIp} from '../_shared/outils.ts'
 
 const FORMATS_VOIX: Record<string, string> = {'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/mpeg': 'mp3', 'audio/ogg': 'ogg'}
-const FORMATS_PHOTO: Record<string, string> = {'image/jpeg': 'jpg', 'image/webp': 'webp'}
+const FORMATS_PHOTO: Record<string, string> = {'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/png': 'png'}
 const LIMITE_PAR_HEURE = 10
 
 Deno.serve(async (req) => {

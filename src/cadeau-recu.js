@@ -2,10 +2,12 @@ import * as THREE from 'three'
 import {t} from './textes'
 import {appeler, cleAppareil} from './serveur'
 import {enregistrer, rubanPour} from './mes-cadeaux'
-import {creerEclat, creerModele, rebond, tournerVers} from './modele-cadeau'
+import {angleVers, creerEclat, creerModele, rebond} from './modele-cadeau'
+import {aDeLaTransparence, creerFigurine3D, creerRotation} from './figurine3d'
 
 const DUREE_OUVERTURE = 1.6
 const LARGEUR_POLAROID = 0.62
+const HAUTEUR_FIGURINE = 0.95
 const VOLUME_MUSIQUE = 0.25
 const VOLUME_MUSIQUE_VOIX = 0.05
 
@@ -134,6 +136,7 @@ export const creerCadeauRecu = ({cadeau, parent, ui, lecteur, place, onOuverture
   let contenu = null
   let images = []
   const cible = new THREE.Vector3()
+  const rotation = creerRotation()
 
   if (ouvert) poserCouvercle(1)
 
@@ -209,17 +212,25 @@ export const creerCadeauRecu = ({cadeau, parent, ui, lecteur, place, onOuverture
     }
     pivot.clear()
     images.forEach((image, i) => {
+      const decalage = images.length === 1 ? 0 : (i ? 0.42 : -0.42)
+      if (aDeLaTransparence(image)) {
+        const {groupe: figurine} = creerFigurine3D(image, HAUTEUR_FIGURINE, [t.de(cadeau.expediteur), t.noel2026, '@XmARbyAma'])
+        figurine.position.set(decalage, 0, i ? -0.03 : 0)
+        pivot.add(figurine)
+        return
+      }
       const texture = new THREE.CanvasTexture(dessinerPolaroid(image))
       if (THREE.SRGBColorSpace) texture.colorSpace = THREE.SRGBColorSpace
       const plan = new THREE.Mesh(
         new THREE.PlaneGeometry(LARGEUR_POLAROID, LARGEUR_POLAROID * 600 / 512),
         new THREE.MeshBasicMaterial({map: texture, side: THREE.DoubleSide, toneMapped: false}),
       )
-      plan.position.set(images.length === 1 ? 0 : (i ? 0.38 : -0.38), LARGEUR_POLAROID * 600 / 512 / 2, i ? -0.02 : 0)
+      plan.position.set(decalage, LARGEUR_POLAROID * 600 / 512 / 2, i ? -0.02 : 0)
       plan.rotation.z = images.length === 1 ? -0.04 : (i ? 0.1 : -0.1)
       pivot.add(plan)
     })
     pivot.visible = images.length > 0
+    if (images.some(aDeLaTransparence)) ui.toast(t.glisserTourner)
     debutApparition = performance.now() / 1000
     affiche = true
 
@@ -271,15 +282,12 @@ export const creerCadeauRecu = ({cadeau, parent, ui, lecteur, place, onOuverture
         if (q === 1) debutApparition = null
       }
       pivot.position.y = hauteur + 0.25 + Math.sin(temps * 1.6) * 0.04
-      tournerVers(pivot, groupe, camera, cible)
+      rotation.appliquer(pivot, angleVers(pivot, groupe, camera, cible))
     }
   }
 
   const toucher = (raycaster) => {
-    if (pivot.visible && raycaster.intersectObject(pivot, true).length) {
-      basculerVoix()
-      return true
-    }
+    if (pivot.visible && raycaster.intersectObject(pivot, true).length) return true
     if (raycaster.intersectObject(groupe, true).length) {
       ouvrir()
       return true
@@ -287,5 +295,5 @@ export const creerCadeauRecu = ({cadeau, parent, ui, lecteur, place, onOuverture
     return false
   }
 
-  return {id: cadeau.id, cadeau, groupe, hauteur, animer, toucher, fermer, ouvrir, affiche: () => affiche}
+  return {id: cadeau.id, cadeau, groupe, hauteur, animer, toucher, fermer, ouvrir, affiche: () => affiche, glisser: rotation.glisser}
 }

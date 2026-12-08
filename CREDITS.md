@@ -13,4 +13,7 @@ Licence : Pixabay Content License (https://pixabay.com/service/license-summary/)
 Fichier renommé en `musique.mp3`.
 
 Voix
-Voix de synthèse générée avec Piper (rhasspy/piper), voix française « siwis » (fr_FR-siwis-medium), licence CC BY 4.0.
+Voix de synthèse générée avec Piper (rhasspy/piper), voix française «siwis » (fr_FR-siwis-medium), licence CC BY 4.0.
+
+Détourage
+Modèle U²-Net (u2netp), Xuebin Qin et al., licence Apache 2.0, fichier diffusé par le projet rembg.

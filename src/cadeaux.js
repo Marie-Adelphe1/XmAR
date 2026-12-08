@@ -3,7 +3,8 @@ import {creerInterfaceAma} from './ama'
 import {creerInterfaceCadeaux} from './interface-cadeaux'
 import {creerCadeauRecu} from './cadeau-recu'
 import {aOuvrir, lireListe, nouveau, synchroniser} from './mes-cadeaux'
-import {creerEclat, creerModele, rebond, tournerVers, versEcran} from './modele-cadeau'
+import {angleVers, creerEclat, creerModele, rebond, versEcran} from './modele-cadeau'
+import {chargerImage, creerFigurine3D, creerRotation} from './figurine3d'
 import {t} from './textes'
 
 const TAILLE_CADEAU = 0.6
@@ -43,23 +44,6 @@ const places = (nombre) => {
   return resultat
 }
 
-const creerFigurine = (url) => {
-  const geometrie = new THREE.PlaneGeometry(1, 1)
-  geometrie.translate(0, 0.5, 0)
-  const materiau = new THREE.MeshBasicMaterial({transparent: true, alphaTest: 0.05, side: THREE.DoubleSide, toneMapped: false})
-  const plan = new THREE.Mesh(geometrie, materiau)
-  plan.scale.set(HAUTEUR_FIGURINE * 0.66, HAUTEUR_FIGURINE, 1)
-  new THREE.TextureLoader().load(url, (texture) => {
-    if (THREE.SRGBColorSpace) texture.colorSpace = THREE.SRGBColorSpace
-    materiau.map = texture
-    materiau.needsUpdate = true
-    plan.scale.x = HAUTEUR_FIGURINE * texture.image.width / texture.image.height
-  })
-  const pivot = new THREE.Group()
-  pivot.add(plan)
-  return {pivot, plan}
-}
-
 const creerCadeauAma = (parent, dejaOuvert, onOuverture) => {
   const s = TAILLE_CADEAU
   const {groupe, hauteur, poserCouvercle} = creerModele(0xB8232F, 0xD9A441, s)
@@ -68,10 +52,19 @@ const creerCadeauAma = (parent, dejaOuvert, onOuverture) => {
   parent.add(groupe)
   const eclat = creerEclat(groupe, hauteur, s)
 
-  const {pivot, plan} = creerFigurine('./media/figurine-ama.webp')
+  const pivot = new THREE.Group()
   pivot.position.y = hauteur + ECART_FIGURINE
   pivot.visible = false
   groupe.add(pivot)
+  let figurine = null
+  let largeurFigurine = HAUTEUR_FIGURINE * 0.66
+  const rotation = creerRotation()
+  chargerImage('./media/figurine-ama.webp').then((image) => {
+    const resultat = creerFigurine3D(image, HAUTEUR_FIGURINE, ['Ama', t.noel2026, '@XmARbyAma'])
+    figurine = resultat.groupe
+    largeurFigurine = resultat.largeur
+    pivot.add(figurine)
+  }).catch(() => {})
 
   const voix = new Audio('./media/voix-ama.mp3')
   voix.preload = 'auto'
@@ -193,13 +186,13 @@ const creerCadeauAma = (parent, dejaOuvert, onOuverture) => {
 
     if (pivot.visible) {
       pivot.position.y = hauteur + ECART_FIGURINE + Math.sin(temps * 1.6) * 0.04
-      tournerVers(pivot, groupe, camera, cible)
-      plan.scale.y = HAUTEUR_FIGURINE * (voixActive ? 1 + Math.abs(Math.sin(temps * 9)) * 0.015 : 1)
+      rotation.appliquer(pivot, angleVers(pivot, groupe, camera, cible))
+      if (figurine) figurine.scale.y = voixActive ? 1 + Math.abs(Math.sin(temps * 9)) * 0.015 : 1
     }
 
     if (pivot.visible && sapinVisible) {
-      plan.updateMatrixWorld()
-      const ecran = versEcran(plan.localToWorld(coin.set(0.42, 0.95, 0)), camera)
+      pivot.updateMatrixWorld()
+      const ecran = versEcran(pivot.localToWorld(coin.set(largeurFigurine * 0.42, HAUTEUR_FIGURINE * 0.95, 0)), camera)
       ui.boutonVoix(ecran.visible, ecran.x, ecran.y, voixActive)
     } else {
       ui.boutonVoix(false)
@@ -222,11 +215,7 @@ const creerCadeauAma = (parent, dejaOuvert, onOuverture) => {
   }
 
   const toucher = (raycaster) => {
-    if (pivot.visible && raycaster.intersectObject(plan).length) {
-      if (voixActive) couperVoix()
-      else lireVoix()
-      return true
-    }
+    if (pivot.visible && raycaster.intersectObject(pivot, true).length) return true
     if (raycaster.intersectObject(groupe, true).length) {
       ouvrir()
       return true
@@ -235,7 +224,7 @@ const creerCadeauAma = (parent, dejaOuvert, onOuverture) => {
   }
 
   return {
-    animer, toucher, refermer, pointeFleche,
+    animer, toucher, refermer, pointeFleche, glisser: rotation.glisser,
     ouvert: () => ouvert,
     actif: () => ouvert && !referme,
     occupe: () => ui.occupe(),
@@ -304,6 +293,19 @@ export const creerCadeaux = (parent) => {
       fermerTout()
     })
   }
+
+  let departX = null
+  document.addEventListener('touchstart', (event) => {
+    departX = event.touches.length === 1 && event.target.tagName === 'CANVAS' ? event.touches[0].clientX : null
+  }, {passive: true})
+  document.addEventListener('touchmove', (event) => {
+    if (departX === null || event.touches.length !== 1) return
+    const x = event.touches[0].clientX
+    const dx = x - departX
+    departX = x
+    if (ama.actif()) ama.glisser(dx)
+    else recus.find((r) => r.affiche())?.glisser(dx)
+  }, {passive: true})
 
   construire(lireListe())
   synchroniser().then((liste) => {

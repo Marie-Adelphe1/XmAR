@@ -113,12 +113,10 @@ export const creerEclat = (groupe, hauteur, s) => {
   }
 }
 
-export const tournerVers = (objet, parent, camera, cible, vitesse = 0.1) => {
+export const angleVers = (objet, parent, camera, cible) => {
   cible.copy(camera.position)
   parent.worldToLocal(cible)
-  let ecart = Math.atan2(cible.x - objet.position.x, cible.z - objet.position.z) - objet.rotation.y
-  ecart = Math.atan2(Math.sin(ecart), Math.cos(ecart))
-  objet.rotation.y += ecart * vitesse
+  return Math.atan2(cible.x - objet.position.x, cible.z - objet.position.z)
 }
 
 export const versEcran = (point, camera) => {
