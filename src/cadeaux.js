@@ -297,7 +297,7 @@ export const creerCadeaux = (parent) => {
   let departX = null
   document.addEventListener('touchstart', (event) => {
     departX = event.touches.length === 1 && event.target.tagName === 'CANVAS' ? event.touches[0].clientX : null
-  }, {passive: true})
+  }, {passive: true, capture: true})
   document.addEventListener('touchmove', (event) => {
     if (departX === null || event.touches.length !== 1) return
     const x = event.touches[0].clientX
@@ -305,7 +305,7 @@ export const creerCadeaux = (parent) => {
     departX = x
     if (ama.actif()) ama.glisser(dx)
     else recus.find((r) => r.affiche())?.glisser(dx)
-  }, {passive: true})
+  }, {passive: true, capture: true})
 
   construire(lireListe())
   synchroniser().then((liste) => {
