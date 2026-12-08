@@ -1,37 +1,35 @@
-// XmAR : sapin de Noël en réalité augmentée (8th Wall + Three.js)
 import * as THREE from 'three'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js'
+import {creerCadeaux} from './cadeaux'
 
-// ===== Réglages =====
-const HAUTEUR_MODELE = 3.332   // hauteur du fichier sapin.glb
-const TAILLE_DEPART = 1.6      // taille du sapin à la pose, en mètres
+const HAUTEUR_MODELE = 3.332
+const TAILLE_DEPART = 1.6
 const TAILLE_MIN = 0.5
 const TAILLE_MAX = 2.4
-const HAUTEUR_TELEPHONE = 1.5  // hauteur supposée du téléphone (mode simple)
-const DISTANCE_MAX = 4         // on ne pose pas le sapin à plus de 4 m
-const DUREE_CONSEILS = 6       // secondes d'affichage des conseils au démarrage (mode simple)
-const DELAI_SECOURS = 6        // secondes de mesure avant de passer tout seul en mode simple
-const DEBUG = true             // infos de test en haut de l'écran (à mettre à false avant le lancement)
+const HAUTEUR_TELEPHONE = 1.5
+const DISTANCE_MAX = 4
+const DUREE_CONSEILS = 6
+const DELAI_SECOURS = 6
+const DEBUG = true
 
-// Lissage des tremblements
-const LISSAGE = 0.3            // plus c'est petit, plus on lisse (entre 0 et 1)
-const SEUIL_DEPLACEMENT = 0.03 // au-delà de 3 cm par image, c'est un vrai mouvement
-const SEUIL_ROTATION = 0.03    // au-delà de ce petit angle, c'est une vraie rotation
+const LISSAGE = 0.3
+const SEUIL_DEPLACEMENT = 0.03
+const SEUIL_ROTATION = 0.03
 
-const COULEUR_ATTENTE = 0xD9A441  // or : on ne vise pas encore le sol
-const COULEUR_OK = 0x5DBB63       // vert : on peut poser le sapin
+const COULEUR_ATTENTE = 0xD9A441
+const COULEUR_OK = 0x5DBB63
 
-// Les 4 états de l'expérience
-const MODE_POSE = 'pose'              // première pose du sapin
-const MODE_POSE_FAITE = 'posé'        // sapin fixé, anneau caché
-const MODE_QUESTION = 'question'      // « Voulez-vous déplacer le sapin ? »
+const MODE_POSE = 'pose'
+const MODE_POSE_FAITE = 'posé'
+const MODE_QUESTION = 'question'
 const MODE_DEPLACEMENT = 'déplacement'
 
 export const initScenePipelineModule = () => {
-  let ensemble = null          // le sapin + ses étincelles
-  let modeleSapin = null       // le sapin seul (pour détecter un toucher dessus)
+  let ensemble = null
+  let modeleSapin = null
   let etincelles = null
+  let cadeaux = null
   let materiauLumieres = null
   let repere = null
   let ombre = null
@@ -57,7 +55,6 @@ export const initScenePipelineModule = () => {
   const projete = new THREE.Vector3()
   const cameraLissee = {position: new THREE.Vector3(), rotation: new THREE.Quaternion(), prete: false}
 
-  // ===== Interface =====
   const styleBulle = {
     position: 'fixed', left: '16px', bottom: '16%', maxWidth: '78%',
     background: 'rgba(246, 235, 221, 0.95)', color: '#521119',
@@ -65,19 +62,16 @@ export const initScenePipelineModule = () => {
     boxShadow: '0 4px 14px rgba(0, 0, 0, 0.25)',
     fontFamily: 'Nunito, system-ui, sans-serif', fontSize: '15px', lineHeight: '1.4',
   }
-  // Boutons : texte toujours sur une seule ligne
   const styleBoutonPrincipal = 'font-family:inherit;font-size:15px;font-weight:800;white-space:nowrap;' +
     'background:#F3965C;color:#521119;border:none;border-radius:999px;padding:8px 22px;'
   const styleBoutonSecondaire = 'font-family:inherit;font-size:15px;font-weight:800;white-space:nowrap;' +
     'background:transparent;color:#521119;border:2px solid #521119;border-radius:999px;padding:6px 20px;'
 
   const creerInterface = () => {
-    // Bulle de consigne : elle informe, on ne la touche pas
     consigne = document.createElement('div')
     Object.assign(consigne.style, styleBulle, {zIndex: 10, pointerEvents: 'none'})
     document.body.appendChild(consigne)
 
-    // Bulle de choix : une question et deux boutons
     bulleChoix = document.createElement('div')
     bulleChoix.innerHTML = `
       <p style="margin:0 0 10px;">Voulez-vous déplacer le sapin ?</p>
@@ -96,7 +90,6 @@ export const initScenePipelineModule = () => {
       mode = MODE_POSE_FAITE
     })
 
-    // Curseur de taille : il se touche, donc il a la forme d'une pilule
     panneauTaille = document.createElement('div')
     panneauTaille.innerHTML = `
       <label style="display:flex;align-items:center;gap:12px;white-space:nowrap;">
@@ -131,12 +124,10 @@ export const initScenePipelineModule = () => {
     if (consigne.textContent !== texte) consigne.textContent = texte
   }
 
-  // La taille ne change QUE par le curseur
   const changerTaille = (taille) => {
     if (ensemble) ensemble.scale.setScalar(taille / HAUTEUR_MODELE)
   }
 
-  // ===== Étincelles dorées, fines comme de la poussière =====
   const creerTextureEtincelle = () => {
     const toile = document.createElement('canvas')
     toile.width = toile.height = 64
@@ -186,9 +177,7 @@ export const initScenePipelineModule = () => {
     etincelles.rotation.y = t * 0.05
   }
 
-  // ===== Mise en place de la scène =====
   const initXrScene = ({scene, camera, renderer}) => {
-    // Rendu plus « cinéma » et reflets réalistes
     renderer.shadowMap.enabled = true
     renderer.shadowMap.type = THREE.PCFSoftShadowMap
     renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -196,7 +185,6 @@ export const initScenePipelineModule = () => {
     const pmrem = new THREE.PMREMGenerator(renderer)
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
 
-    // Lumières
     scene.add(new THREE.HemisphereLight(0xfff4e0, 0x3a2a20, 1.2))
     soleil = new THREE.DirectionalLight(0xffffff, 1.8)
     soleil.castShadow = true
@@ -205,7 +193,6 @@ export const initScenePipelineModule = () => {
     scene.add(soleil)
     scene.add(soleil.target)
 
-    // Ombre douce sous le sapin (elle suit le sapin)
     const geometrieOmbre = new THREE.PlaneGeometry(4, 4)
     geometrieOmbre.rotateX(-Math.PI / 2)
     ombre = new THREE.Mesh(geometrieOmbre, new THREE.ShadowMaterial({opacity: 0.35}))
@@ -213,7 +200,6 @@ export const initScenePipelineModule = () => {
     ombre.visible = false
     scene.add(ombre)
 
-    // Anneau de visée
     const geometrieRepere = new THREE.RingGeometry(0.22, 0.3, 48)
     geometrieRepere.rotateX(-Math.PI / 2)
     repere = new THREE.Mesh(
@@ -223,7 +209,6 @@ export const initScenePipelineModule = () => {
     repere.visible = false
     scene.add(repere)
 
-    // Le sapin
     ensemble = new THREE.Group()
     ensemble.visible = false
     scene.add(ensemble)
@@ -235,13 +220,11 @@ export const initScenePipelineModule = () => {
         const nom = `${objet.name} ${objet.parent ? objet.parent.name : ''}`.toLowerCase()
         const m = objet.material.clone()
         if (nom.includes('lights')) {
-          // Les ampoules brillent avec leur propre couleur
           m.emissive = new THREE.Color(0xffffff)
           m.emissiveMap = m.map
           m.emissiveIntensity = 1
           materiauLumieres = m
         } else if (nom.includes('ornaments') || nom.includes('star')) {
-          // Boules et étoile brillantes
           m.roughness = 0.35
           m.metalness = 0.4
           if (nom.includes('star')) {
@@ -249,7 +232,6 @@ export const initScenePipelineModule = () => {
             m.emissiveIntensity = 0.4
           }
         } else {
-          // Feuillage et guirlande mats
           m.roughness = 0.85
           m.metalness = 0
         }
@@ -258,6 +240,7 @@ export const initScenePipelineModule = () => {
       ensemble.add(modeleSapin)
       etincelles = creerEtincelles()
       ensemble.add(etincelles)
+      cadeaux = creerCadeaux(ensemble)
       changerTaille(TAILLE_DEPART)
     })
 
@@ -265,7 +248,6 @@ export const initScenePipelineModule = () => {
     creerInterface()
   }
 
-  // ===== Lisser les tremblements du suivi =====
   const lisserCamera = (camera) => {
     if (!cameraLissee.prete) {
       cameraLissee.position.copy(camera.position)
@@ -284,12 +266,10 @@ export const initScenePipelineModule = () => {
     camera.updateMatrixWorld(true)
   }
 
-  // ===== Viser le sol =====
   const viser = (camera) => {
     let point = null
     let type = 'aucun'
 
-    // 1. On demande à 8th Wall ce qu'il voit au centre de l'écran
     if (typeof XR8.XrController.hitTest === 'function') {
       const impacts = XR8.XrController.hitTest(0.5, 0.5, ['FEATURE_POINT'])
       const choix = impacts.find((i) => i.type === 'DETECTED_SURFACE') ||
@@ -300,7 +280,6 @@ export const initScenePipelineModule = () => {
       }
     }
 
-    // 2. Sinon, on vise le sol estimé (méthode des exemples officiels 8th Wall)
     if (!point) {
       raycaster.setFromCamera(new THREE.Vector2(0, 0), camera)
       if (raycaster.ray.intersectPlane(solVirtuel, pointVise)) {
@@ -309,7 +288,6 @@ export const initScenePipelineModule = () => {
       }
     }
 
-    // 3. Visée valide : on regarde vers le bas, pas trop loin, avec un suivi correct
     let valide = false
     let distance = 0
     if (point) {
@@ -321,7 +299,6 @@ export const initScenePipelineModule = () => {
     return {point, valide, type, distance}
   }
 
-  // ===== Recoller le sapin au sol détecté sous lui =====
   const recollerAuSol = (camera) => {
     if (mode === MODE_POSE || mode === MODE_DEPLACEMENT || !ensemble.visible) return
     if (typeof XR8.XrController.hitTest !== 'function') return
@@ -343,10 +320,10 @@ export const initScenePipelineModule = () => {
     ombre.position.y = ensemble.position.y
   }
 
-  // ===== Poser le sapin (et le fixer) =====
-  const poserSapin = () => {
+  const poserSapin = (camera) => {
     if (!ensemble || !viseeValide) return
     ensemble.position.set(repere.position.x, repere.position.y - 0.01, repere.position.z)
+    ensemble.rotation.y = Math.atan2(camera.position.x - ensemble.position.x, camera.position.z - ensemble.position.z)
     ensemble.visible = true
     ombre.position.copy(ensemble.position)
     ombre.visible = true
@@ -356,19 +333,20 @@ export const initScenePipelineModule = () => {
     mode = MODE_POSE_FAITE
   }
 
-  // ===== Le toucher a-t-il visé le sapin ? =====
-  const toucheLeSapin = (event, camera) => {
-    if (!modeleSapin || !ensemble.visible) return false
+  const viserDuDoigt = (event, camera) => {
     const doigt = event.touches[0]
     pointTouche.set(
       (doigt.clientX / window.innerWidth) * 2 - 1,
       -(doigt.clientY / window.innerHeight) * 2 + 1
     )
     raycaster.setFromCamera(pointTouche, camera)
+  }
+
+  const toucheLeSapin = () => {
+    if (!modeleSapin || !ensemble.visible) return false
     return raycaster.intersectObject(modeleSapin, true).length > 0
   }
 
-  // ===== Messages selon l'état du suivi =====
   const messageSuivi = () => {
     if (raisonSuivi === 'EXCESSIVE_MOTION') return 'Bougez plus lentement'
     if (raisonSuivi === 'INSUFFICIENT_FEATURES' || raisonSuivi === 'INSUFFICIENT_LIGHT') {
@@ -388,24 +366,25 @@ export const initScenePipelineModule = () => {
       initXrScene({scene, camera, renderer})
       debut = performance.now() / 1000
 
-      // Empêche le défilement et le zoom de la page
       canvas.addEventListener('touchmove', (event) => {
         event.preventDefault()
       })
 
-      // Aligne le suivi 8th Wall sur notre caméra
       XR8.XrController.updateCameraProjectionMatrix(
         {origin: camera.position, facing: camera.quaternion}
       )
 
-      // Ce que fait un toucher dépend de l'état
       canvas.addEventListener('touchstart', (event) => {
         if (event.touches.length !== 1) return
         if (mode === MODE_POSE || mode === MODE_DEPLACEMENT) {
-          poserSapin()
-        } else if (mode === MODE_POSE_FAITE && toucheLeSapin(event, camera)) {
-          mode = MODE_QUESTION
-          bulleChoix.style.display = 'block'
+          poserSapin(camera)
+        } else if (mode === MODE_POSE_FAITE) {
+          viserDuDoigt(event, camera)
+          if (cadeaux && cadeaux.toucher(raycaster)) return
+          if (toucheLeSapin()) {
+            mode = MODE_QUESTION
+            bulleChoix.style.display = 'block'
+          }
         }
       }, true)
     },
@@ -416,10 +395,8 @@ export const initScenePipelineModule = () => {
       const t = performance.now() / 1000
       const onVise = mode === MODE_POSE || mode === MODE_DEPLACEMENT
 
-      // 1. Adoucir les tremblements avant tout le reste
       lisserCamera(camera)
 
-      // 2. Anneau de visée : seulement quand on pose ou déplace le sapin
       const visee = viser(camera)
       viseeValide = onVise && visee.valide
       repere.visible = onVise && !!visee.point && suiviOk
@@ -430,10 +407,8 @@ export const initScenePipelineModule = () => {
         repere.scale.set(pulsation, 1, pulsation)
       }
 
-      // 3. Garder le sapin posé bien collé au sol
       recollerAuSol(camera)
 
-      // 4. Si la mesure de la pièce n'aboutit pas, on passe tout seul en mode simple
       const calibrageEnCours = echelleReelle && raisonSuivi === 'INITIALIZING'
       if (calibrageEnCours && debutCalibrage === null) debutCalibrage = t
       if (!calibrageEnCours) debutCalibrage = null
@@ -444,7 +419,6 @@ export const initScenePipelineModule = () => {
         }, 2500)
       }
 
-      // 5. Bulle de consigne
       const conseilsDemarrage = !echelleReelle && mode === MODE_POSE && debut !== null && t - debut < DUREE_CONSEILS
       if (mode === MODE_QUESTION) {
         ecrireConsigne('')
@@ -464,22 +438,27 @@ export const initScenePipelineModule = () => {
           : "Visez le nouvel emplacement : l'anneau deviendra vert")
       } else if (raisonSuivi === 'EXCESSIVE_MOTION') {
         ecrireConsigne('Doucement… des gestes lents aident le sapin à rester bien en place.')
+      } else if (cadeaux) {
+        ecrireConsigne(cadeaux.message())
       } else {
-        ecrireConsigne('Votre sapin est installé. Tournez autour doucement, ou touchez-le pour le déplacer.')
+        ecrireConsigne('')
       }
 
-      // 6. Ambiance : ampoules qui scintillent et étincelles
+      if (mode !== MODE_POSE && panneauTaille) {
+        panneauTaille.style.display = cadeaux && cadeaux.occupe() ? 'none' : 'block'
+      }
+
       if (materiauLumieres) {
         materiauLumieres.emissiveIntensity = 0.9 + Math.sin(t * 2.3) * 0.3 + Math.sin(t * 5.1) * 0.2
       }
       animerEtincelles(t)
+      if (cadeaux) cadeaux.animer(t, camera)
 
       if (zoneDebug) {
         zoneDebug.textContent = `échelle: ${window.XMAR_ECHELLE} | mode: ${mode} | suivi: ${etatSuivi || 'NORMAL'} ${raisonSuivi} | sol: ${visee.type} | ${visee.distance.toFixed(1)} m`
       }
     },
 
-    // État du suivi envoyé par 8th Wall
     listeners: [
       {
         event: 'reality.trackingstatus',
