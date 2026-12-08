@@ -23,6 +23,8 @@ const STYLES = `
 .ic-dialogue p.titre{margin:8px 0 0;font-size:20px;font-weight:900}
 .ic-dialogue p.texte{margin:8px 0 0;font-size:15px;line-height:1.5;color:#6A1E28}
 .ic-dialogue .oui{margin-top:16px;width:100%;min-height:52px;border:none;border-radius:999px;background:#521119;color:#F6EBDD;font-family:inherit;font-size:16px;font-weight:900}
+.ic-dialogue .fichier{margin-top:10px;width:100%;min-height:50px;border:2px solid #521119;border-radius:999px;background:transparent;color:#521119;font-family:inherit;font-size:15px;font-weight:800}
+.ic-dialogue .fichier.fait{border-color:#5DBB63;color:#2B5240}
 .ic-dialogue .non{margin-top:6px;width:100%;min-height:46px;border:none;background:transparent;color:#521119;font-family:inherit;font-size:15px;font-weight:800}
 .ic-compteur{position:fixed;left:16px;top:44px;z-index:14;min-height:44px;padding:0 16px 0 12px;border:none;border-radius:999px;background:rgba(82,17,25,.9);color:#F6EBDD;font-family:Nunito,system-ui,sans-serif;font-size:14px;font-weight:800;display:flex;align-items:center;gap:8px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .ic-compteur em{font-style:normal;color:#F3965C}
@@ -165,6 +167,30 @@ export const creerInterfaceCadeaux = () => {
       }
     },
     toast,
+    fichiersPrets: (fichiers, onTermine) => {
+      const voile = creer('<div class="ic-voile"></div>')
+      const dialogue = creer(`<div class="ic-dialogue" role="dialog">${ICONES.grandTelecharger}
+        <p class="titre">${t.fichiersPrets}</p><p class="texte">${t.fichiersPretsTexte}</p>
+        ${fichiers.map((f, i) => `<button type="button" class="fichier" data-i="${i}">${echapper(f.libelle)}</button>`).join('')}
+        <button type="button" class="oui">${t.termine}</button></div>`)
+      let enregistres = 0
+      dialogue.querySelectorAll('.fichier').forEach((bouton) => bouton.addEventListener('click', async () => {
+        const ok = await fichiers[Number(bouton.dataset.i)].enregistrer()
+        if (ok) {
+          enregistres++
+          bouton.classList.add('fait')
+          bouton.textContent = `✓ ${fichiers[Number(bouton.dataset.i)].libelle}`
+        }
+      }))
+      dialogue.querySelector('.oui').addEventListener('click', () => {
+        voile.remove()
+        dialogue.remove()
+        feuilleOuverte = null
+        onTermine(enregistres)
+      })
+      document.body.append(voile, dialogue)
+      feuilleOuverte = () => {}
+    },
     occupe: () => panneauVisible || feuilleOuverte !== null,
   }
 }

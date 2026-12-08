@@ -168,40 +168,57 @@ export const creerCadeauRecu = ({cadeau, parent, ui, lecteur, place, onOuverture
     ui.cacher()
   }
 
+  const enregistrerFichier = async (fichier) => {
+    if (navigator.canShare && navigator.canShare({files: [fichier]})) {
+      try {
+        await navigator.share({files: [fichier]})
+        return true
+      } catch (e) {
+        if (e?.name === 'AbortError') return false
+      }
+    }
+    try {
+      const lien = document.createElement('a')
+      lien.href = URL.createObjectURL(fichier)
+      lien.download = fichier.name
+      document.body.appendChild(lien)
+      lien.click()
+      lien.remove()
+      setTimeout(() => URL.revokeObjectURL(lien.href), 10000)
+      return true
+    } catch (e) {
+      return false
+    }
+  }
+
   const telecharger = async () => {
     ui.toast(t.preparationTelechargement)
+    const fichiers = []
     try {
-      const fichiers = [new File([await carteSouvenir(cadeau, contenu, images)], `xmar-${nomFichier(cadeau.expediteur)}.png`, {type: 'image/png'})]
+      const carte = await carteSouvenir(cadeau, contenu, images)
+      if (carte) fichiers.push({libelle: t.enregistrerCarte, fichier: new File([carte], `xmar-${nomFichier(cadeau.expediteur)}.png`, {type: 'image/png'})})
       if (contenu.voix) {
         const blob = await (await fetch(contenu.voix)).blob()
-        const extension = (blob.type.split('/')[1] || 'webm').replace('mpeg', 'mp3').replace('mp4', 'm4a')
-        fichiers.push(new File([blob], `xmar-${nomFichier(cadeau.expediteur)}-voix.${extension}`, {type: blob.type}))
+        const type = blob.type.split(';')[0] || 'audio/webm'
+        const extension = (type.split('/')[1] || 'webm').replace('mpeg', 'mp3').replace('mp4', 'm4a')
+        if (blob.size) fichiers.push({libelle: t.enregistrerVoix, fichier: new File([blob], `xmar-${nomFichier(cadeau.expediteur)}-voix.${extension}`, {type})})
       }
-      if (navigator.canShare && navigator.canShare({files: fichiers})) {
-        await navigator.share({files: fichiers})
-      } else {
-        for (const fichier of fichiers) {
-          const lien = document.createElement('a')
-          lien.href = URL.createObjectURL(fichier)
-          lien.download = fichier.name
-          document.body.appendChild(lien)
-          lien.click()
-          lien.remove()
-          setTimeout(() => URL.revokeObjectURL(lien.href), 4000)
-          await new Promise((r) => setTimeout(r, 600))
+    } catch (e) {}
+    if (!fichiers.length) return ui.toast(t.telechargementImpossible)
+
+    ui.fichiersPrets(
+      fichiers.map(({libelle, fichier}) => ({libelle, enregistrer: () => enregistrerFichier(fichier)})),
+      async (enregistres) => {
+        if (!enregistres) return
+        const reponse = await appeler('telecharger-cadeau', {id: cadeau.id, appareil: cleAppareil()}).catch(() => null)
+        if (reponse?.ok) {
+          cadeau.lectures_restantes = 0
+          enregistrer({id: cadeau.id, lectures_restantes: 0, ouvert: true})
+          ui.lectures(0, true)
+          ui.toast(t.telechargeOk)
         }
-      }
-    } catch (e) {
-      if (e?.name !== 'AbortError') ui.toast(t.telechargementImpossible)
-      return
-    }
-    const reponse = await appeler('telecharger-cadeau', {id: cadeau.id, appareil: cleAppareil()}).catch(() => null)
-    if (reponse?.ok) {
-      cadeau.lectures_restantes = 0
-      enregistrer({id: cadeau.id, lectures_restantes: 0, ouvert: true})
-      ui.lectures(0, true)
-      ui.toast(t.telechargeOk)
-    }
+      },
+    )
   }
 
   const afficher = async (donnees) => {

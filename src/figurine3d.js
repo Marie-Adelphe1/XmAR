@@ -61,24 +61,85 @@ export const aDeLaTransparence = (image) => {
   return [0, 15, 240, 255].some((i) => d[i * 4 + 3] < 20)
 }
 
+const RESOLUTION = 72
+const BOMBE = 0.14
+const GRAIN = 0.012
+
+const carteRelief = (image, colonnes, lignes) => {
+  const c = toile(colonnes + 1, lignes + 1)
+  const ctx = c.getContext('2d', {willReadFrequently: true})
+  ctx.drawImage(image, 0, 0, c.width, c.height)
+  const pixels = ctx.getImageData(0, 0, c.width, c.height).data
+  const l = c.width
+  const h = c.height
+  const distance = new Float32Array(l * h)
+  const lumiere = new Float32Array(l * h)
+  for (let i = 0; i < l * h; i++) {
+    distance[i] = pixels[i * 4 + 3] > 128 ? 1e6 : 0
+    lumiere[i] = (pixels[i * 4] * 0.3 + pixels[i * 4 + 1] * 0.59 + pixels[i * 4 + 2] * 0.11) / 255
+  }
+  const passe = (x, y, dx, dy, cout) => {
+    const nx = x + dx
+    const ny = y + dy
+    const v = nx < 0 || ny < 0 || nx >= l || ny >= h ? 0 : distance[ny * l + nx]
+    return v + cout
+  }
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < l; x++) {
+      const i = y * l + x
+      if (!distance[i]) continue
+      distance[i] = Math.min(distance[i], passe(x, y, -1, 0, 1), passe(x, y, 0, -1, 1), passe(x, y, -1, -1, 1.414), passe(x, y, 1, -1, 1.414))
+    }
+  }
+  for (let y = h - 1; y >= 0; y--) {
+    for (let x = l - 1; x >= 0; x--) {
+      const i = y * l + x
+      if (!distance[i]) continue
+      distance[i] = Math.min(distance[i], passe(x, y, 1, 0, 1), passe(x, y, 0, 1, 1), passe(x, y, 1, 1, 1.414), passe(x, y, -1, 1, 1.414))
+    }
+  }
+  let max = 0
+  for (const d of distance) if (d > max && d < 1e5) max = d
+  const relief = new Float32Array(l * h)
+  for (let i = 0; i < l * h; i++) {
+    if (!distance[i] || !max) continue
+    const n = Math.min(1, distance[i] / max)
+    relief[i] = Math.sqrt(1 - (1 - n) * (1 - n)) + (lumiere[i] - 0.5) * (GRAIN / BOMBE) * Math.min(1, n * 4)
+  }
+  return relief
+}
+
 export const creerFigurine3D = (image, hauteur, lignesDos) => {
   const largeur = hauteur * image.width / image.height
-  const geometrie = new THREE.PlaneGeometry(largeur, hauteur)
-  geometrie.translate(0, hauteur / 2, 0)
+  const colonnes = Math.max(8, Math.round(RESOLUTION * Math.min(1, image.width / image.height)))
+  const lignes = Math.max(8, Math.round(RESOLUTION * Math.min(1, image.height / image.width)))
+  const plat = new THREE.PlaneGeometry(largeur, hauteur)
+  plat.translate(0, hauteur / 2, 0)
   const groupe = new THREE.Group()
 
-  const devant = new THREE.Mesh(geometrie, new THREE.MeshBasicMaterial({map: texture(image), alphaTest: 0.5, toneMapped: false}))
+  const bombee = new THREE.PlaneGeometry(largeur, hauteur, colonnes, lignes)
+  bombee.translate(0, hauteur / 2, 0)
+  const relief = carteRelief(image, colonnes, lignes)
+  const positions = bombee.attributes.position
+  for (let i = 0; i < positions.count; i++) positions.setZ(i, relief[i] * BOMBE * hauteur)
+  bombee.computeVertexNormals()
+
+  const carte = texture(image)
+  const devant = new THREE.Mesh(bombee, new THREE.MeshStandardMaterial({
+    map: carte, emissiveMap: carte, emissive: 0xffffff, emissiveIntensity: 0.45,
+    roughness: 0.75, metalness: 0, alphaTest: 0.5,
+  }))
   devant.position.z = EPAISSEUR / 2
   groupe.add(devant)
 
-  const arriere = new THREE.Mesh(geometrie, new THREE.MeshBasicMaterial({map: texture(dos(image, lignesDos)), alphaTest: 0.5, toneMapped: false}))
+  const arriere = new THREE.Mesh(plat, new THREE.MeshBasicMaterial({map: texture(dos(image, lignesDos)), alphaTest: 0.5, toneMapped: false}))
   arriere.rotation.y = Math.PI
   arriere.position.z = -EPAISSEUR / 2
   groupe.add(arriere)
 
   const tranche = new THREE.MeshBasicMaterial({map: texture(silhouette(image, COULEUR_TRANCHE)), alphaTest: 0.5, side: THREE.DoubleSide, toneMapped: false})
   for (let i = 1; i < COUCHES; i++) {
-    const couche = new THREE.Mesh(geometrie, tranche)
+    const couche = new THREE.Mesh(plat, tranche)
     couche.position.z = EPAISSEUR / 2 - (EPAISSEUR * i) / COUCHES
     couche.raycast = () => {}
     groupe.add(couche)
