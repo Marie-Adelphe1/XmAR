@@ -11,3 +11,6 @@ Musique
 « We Wish You a Merry Christmas », par abydos_music (Pixabay, piste n° 196020)
 Licence : Pixabay Content License (https://pixabay.com/service/license-summary/)
 Fichier renommé en `musique.mp3`.
+
+Voix
+Voix de synthèse générée avec Piper (rhasspy/piper), voix française « siwis » (fr_FR-siwis-medium), licence CC BY 4.0.
