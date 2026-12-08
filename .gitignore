@@ -4,3 +4,6 @@ tmp
 .DS_Store
 *.zip
 sources/
+.env.local
+.env.local
+.env

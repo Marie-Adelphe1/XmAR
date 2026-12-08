@@ -1,6 +1,6 @@
 import {t, langue} from './textes'
 
-const URL_AVIS = 'https://marie-adelphe-a.vercel.app/api/avis-xmar'
+const URL_AVIS = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/envoyer-avis`
 const URL_LINKEDIN = 'https://www.linkedin.com/in/marie-adelphe-aguessy-a04689275/'
 
 const STYLES = `
