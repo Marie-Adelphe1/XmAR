@@ -45,15 +45,23 @@ Deno.serve(async (req) => {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 160) return reponse(400, {erreur: 'email'}, origine)
   if (!message || message.length > 2000) return reponse(400, {erreur: 'message'}, origine)
 
-  const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {auth: {persistSession: false}})
+  let cleSecrete = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+  try {
+    cleSecrete = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}').default ?? cleSecrete
+  } catch {}
+  const db = createClient(Deno.env.get('SUPABASE_URL')!, cleSecrete, {auth: {persistSession: false}})
   const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim()
   const trace = await empreinte(`${ip}|${Deno.env.get('SUPABASE_URL')}`)
 
   const depuis = new Date(Date.now() - 3600_000).toISOString()
-  const {count} = await db.from('avis').select('id', {count: 'exact', head: true}).eq('empreinte', trace).gte('created_at', depuis)
+  const {count, error: erreurComptage} = await db.from('avis').select('id', {count: 'exact', head: true}).eq('empreinte', trace).gte('created_at', depuis)
+  if (erreurComptage) console.error('comptage', erreurComptage)
   if ((count ?? 0) >= LIMITE_PAR_HEURE) return reponse(429, {erreur: 'limite'}, origine)
 
   const {error} = await db.from('avis').insert({nom, email, message, langue, empreinte: trace})
-  if (error) return reponse(500, {erreur: 'enregistrement'}, origine)
+  if (error) {
+    console.error('enregistrement', error)
+    return reponse(500, {erreur: 'enregistrement', code: error.code}, origine)
+  }
   return reponse(200, {ok: true}, origine)
 })
