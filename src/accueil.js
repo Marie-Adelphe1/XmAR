@@ -2,7 +2,7 @@
 const PAGES = [
   {
     numero: '',
-    titre: 'Salut,<br>un cadeau vous attend peut-être sous un sapin, ce Noël',
+    titre: '<br>Salut,<br>un cadeau vous attend peut-être sous un sapin, ce Noël',
     texte: '',
     illustration: 'cadeau',
   },
