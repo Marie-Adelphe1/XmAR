@@ -1,10 +1,10 @@
-# XmAR — Christmas AR
+# XmAR - Christmas AR
 
 **Un sapin de Noël en réalité augmentée, directement dans le navigateur, sous lequel on se glisse des cadeaux.**
 
 👉 [xmar2026.vercel.app](https://xmar2026.vercel.app) · à ouvrir sur un téléphone
 
-XmAR (prononcé « Ix-mar ») pose un sapin de Noël au sol de votre pièce, sans application à installer. Sous le sapin attend un premier cadeau, celui d'Ama. Chacun peut ensuite offrir un cadeau à une personne qui lui est chère : un message vocal, une ou deux photos qui deviennent des figurines en relief, et un petit mot. Le destinataire reçoit un lien et un code, et le cadeau vient se poser sous son propre sapin.
+XmAR pose un sapin de Noël au sol de votre pièce, sans application à installer. Sous le sapin attend un premier cadeau, celui d'Ama. Chacun peut ensuite offrir un cadeau à une ou plusieurs personnes qui lui sont chères : un message vocal, une ou deux photos qui deviennent des figurines 3D en relief, et un petit mot. Le destinataire reçoit un lien et un code, et le cadeau vient se poser sous son propre sapin.
 
 Le projet est volontairement éphémère, comme la magie de Noël : chaque cadeau se lit trois fois, puis son contenu est effacé. Il reste au pied du sapin, en souvenir.
 
@@ -38,37 +38,6 @@ Le projet est volontairement éphémère, comme la magie de Noël : chaque cadea
 | Voix d'Ama | [Piper](https://github.com/rhasspy/piper), voix française « siwis » |
 | Optimisation du modèle 3D | [glTF Transform](https://gltf-transform.dev) |
 | Hébergement | [Vercel](https://vercel.com) |
-
-## Organisation du code
-
-```
-src/
-  app.js                 point d'entrée : réception d'un lien, accueil, démarrage de la RA
-  accueil.js             logo animé, pages d'accueil, musique
-  threejs-scene-init.js  scène Three.js, pose et suivi du sapin
-  cadeaux.js             cadeaux sous le sapin : celui d'Ama et ceux reçus
-  cadeau-recu.js         ouverture, lectures et téléchargement d'un cadeau reçu
-  modele-cadeau.js       paquet cadeau construit en code (boîte, couvercle, ruban, nœud)
-  figurine3d.js          figurines bombées, tranche, dos signé, rotation
-  detourage.js           détourage des photos dans le navigateur
-  offrir.js              parcours « Offrir un cadeau »
-  recevoir.js            saisie du code et arrivée d'un cadeau
-  mes-cadeaux.js         liste locale des cadeaux et synchronisation
-  ama.js                 interface du cadeau d'Ama
-  interface-cadeaux.js   interface des cadeaux reçus
-  serveur.js             appels aux fonctions Supabase et envoi des fichiers
-  textes.js              textes en français et en anglais
-supabase/
-  schema.sql             tables, droits et stockage
-  functions/             creer-cadeau, confirmer-cadeau, ouvrir-cadeau, lire-cadeau,
-                         telecharger-cadeau, mes-cadeaux, nettoyer-cadeaux, envoyer-avis
-scripts/
-  preparer-sapin.mjs     allègement du modèle 3D du sapin
-  tester-cadeaux.sh      test de bout en bout des fonctions serveur
-public/
-  models/                sapin (glTF) et modèle de détourage
-  media/                 logo, musique, voix et figurine d'Ama
-```
 
 ## Lancer le projet
 
@@ -119,8 +88,7 @@ Le détail figure dans [CREDITS.md](CREDITS.md).
 
 ## Autrice
 
-Conçu et développé par **Marie-Adelphe Aguessy** (Ama), ingénieure en réalité étendue et vision par ordinateur.
-[LinkedIn](https://www.linkedin.com/in/marie-adelphe-aguessy-a04689275/) · [@XmARbyAma](https://xmar2026.vercel.app)
+Conçu et développé par **Marie-Adelphe Aguessy** [@XmARbyAma](https://xmar2026.vercel.app)
 
 ---
 
