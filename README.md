@@ -2,7 +2,7 @@
 
 **Un sapin de Noël en réalité augmentée, directement dans le navigateur, sous lequel on se glisse des cadeaux.**
 
-👉 [xmar2026.vercel.app](https://xmar2026.vercel.app) · à ouvrir sur un téléphone
+[xmar2026.vercel.app](https://xmar2026.vercel.app) · à ouvrir sur un téléphone
 
 XmAR pose un sapin de Noël au sol de votre pièce, sans application à installer. Sous le sapin attend un premier cadeau, celui d'Ama. Chacun peut ensuite offrir un cadeau à une ou plusieurs personnes qui lui sont chères : un message vocal, une ou deux photos qui deviennent des figurines 3D en relief, et un petit mot. Le destinataire reçoit un lien et un code, et le cadeau vient se poser sous son propre sapin.
 
