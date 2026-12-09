@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 
-const EPAISSEUR = 0.04
-const COUCHES = 7
+const EPAISSEUR = 0.06
+const COUCHES = 9
 const COULEUR_TRANCHE = '#E6DDD2'
 
 const toile = (l, h) => {
@@ -62,7 +62,7 @@ export const aDeLaTransparence = (image) => {
 }
 
 const RESOLUTION = 72
-const BOMBE = 0.14
+const BOMBE = 0.24
 const GRAIN = 0.012
 
 const carteRelief = (image, colonnes, lignes) => {

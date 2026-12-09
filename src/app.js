@@ -1,15 +1,14 @@
 import {initScenePipelineModule} from './threejs-scene-init'
 import {lancerAccueil} from './accueil'
 import {accueillirCadeau} from './recevoir'
+import {afficherOrdinateur, estOrdinateur} from './ordinateur'
 import * as THREE from 'three'
 
 window.THREE = THREE
 
-const parametres = new URLSearchParams(window.location.search)
-const modeSimple = parametres.get('mode') === 'simple'
-const cadeauRecu = parametres.get('c')
+const cadeauRecu = new URLSearchParams(window.location.search).get('c')
 
-window.XMAR_ECHELLE = modeSimple ? 'responsive' : 'absolute'
+window.XMAR_ECHELLE = 'responsive'
 
 const police = document.createElement('link')
 police.rel = 'stylesheet'
@@ -39,8 +38,10 @@ const demarrerXR = () => {
 }
 
 const demarrer = async () => {
-  if (cadeauRecu && /^[0-9a-f-]{36}$/i.test(cadeauRecu)) await accueillirCadeau(cadeauRecu)
-  await lancerAccueil({musique, sauterAccueil: modeSimple})
+  const idValide = cadeauRecu && /^[0-9a-f-]{36}$/i.test(cadeauRecu)
+  if (estOrdinateur()) return afficherOrdinateur(idValide ? cadeauRecu : null)
+  if (idValide) await accueillirCadeau(cadeauRecu)
+  await lancerAccueil({musique, sauterAccueil: false})
   if (window.XR8) demarrerXR()
   else window.addEventListener('xrloaded', demarrerXR)
 }

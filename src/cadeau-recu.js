@@ -4,6 +4,7 @@ import {appeler, cleAppareil} from './serveur'
 import {enregistrer, rubanPour} from './mes-cadeaux'
 import {angleVers, creerEclat, creerModele, rebond} from './modele-cadeau'
 import {aDeLaTransparence, creerFigurine3D, creerRotation} from './figurine3d'
+import {dureeVideo, enregistrerVideo} from './video-souvenir'
 
 const DUREE_OUVERTURE = 1.6
 const LARGEUR_POLAROID = 0.62
@@ -113,7 +114,46 @@ const carteSouvenir = async (cadeau, contenu, images) => {
   return new Promise((resoudre) => toile.toBlob(resoudre, 'image/png'))
 }
 
-const nomFichier = (texte) => texte.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'cadeau'
+const versWav = async (blob) => {
+  const Contexte = window.AudioContext || window.webkitAudioContext
+  const contexte = new Contexte()
+  try {
+    const son = await contexte.decodeAudioData(await blob.arrayBuffer())
+    const frequence = Math.min(son.sampleRate, 24000)
+    const hors = new OfflineAudioContext(1, Math.ceil(son.duration * frequence), frequence)
+    const source = hors.createBufferSource()
+    source.buffer = son
+    source.connect(hors.destination)
+    source.start()
+    const rendu = await hors.startRendering()
+    const donnees = rendu.getChannelData(0)
+    const tampon = new ArrayBuffer(44 + donnees.length * 2)
+    const vue = new DataView(tampon)
+    const ecrire = (position, texte) => [...texte].forEach((c, i) => vue.setUint8(position + i, c.charCodeAt(0)))
+    ecrire(0, 'RIFF')
+    vue.setUint32(4, 36 + donnees.length * 2, true)
+    ecrire(8, 'WAVE')
+    ecrire(12, 'fmt ')
+    vue.setUint32(16, 16, true)
+    vue.setUint16(20, 1, true)
+    vue.setUint16(22, 1, true)
+    vue.setUint32(24, frequence, true)
+    vue.setUint32(28, frequence * 2, true)
+    vue.setUint16(32, 2, true)
+    vue.setUint16(34, 16, true)
+    ecrire(36, 'data')
+    vue.setUint32(40, donnees.length * 2, true)
+    for (let i = 0; i < donnees.length; i++) {
+      const v = Math.max(-1, Math.min(1, donnees[i]))
+      vue.setInt16(44 + i * 2, v < 0 ? v * 0x8000 : v * 0x7fff, true)
+    }
+    return new Blob([tampon], {type: 'audio/wav'})
+  } finally {
+    contexte.close().catch(() => {})
+  }
+}
+
+const nomFichier = (texte) => texte.normalize('NFD').replace(/\p{M}/gu, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'cadeau'
 
 export const creerCadeauRecu = ({cadeau, parent, ui, lecteur, place, onOuverture}) => {
   const s = place.taille
@@ -198,27 +238,66 @@ export const creerCadeauRecu = ({cadeau, parent, ui, lecteur, place, onOuverture
       const carte = await carteSouvenir(cadeau, contenu, images)
       if (carte) fichiers.push({libelle: t.enregistrerCarte, fichier: new File([carte], `xmar-${nomFichier(cadeau.expediteur)}.png`, {type: 'image/png'})})
       if (contenu.voix) {
-        const blob = await (await fetch(contenu.voix)).blob()
-        const type = blob.type.split(';')[0] || 'audio/webm'
-        const extension = (type.split('/')[1] || 'webm').replace('mpeg', 'mp3').replace('mp4', 'm4a')
-        if (blob.size) fichiers.push({libelle: t.enregistrerVoix, fichier: new File([blob], `xmar-${nomFichier(cadeau.expediteur)}-voix.${extension}`, {type})})
+        const original = await (await fetch(contenu.voix)).blob()
+        let blob = original
+        let extension = 'wav'
+        try {
+          blob = await versWav(original)
+        } catch (e) {
+          extension = ((original.type.split(';')[0] || 'audio/webm').split('/')[1] || 'webm').replace('mpeg', 'mp3').replace('mp4', 'm4a').replace('webm', 'weba')
+        }
+        if (blob.size) fichiers.push({libelle: t.enregistrerVoix, fichier: new File([blob], `xmar-${nomFichier(cadeau.expediteur)}-voix.${extension}`, {type: blob.type.split(';')[0] || 'audio/webm'})})
       }
     } catch (e) {}
     if (!fichiers.length) return ui.toast(t.telechargementImpossible)
 
     ui.fichiersPrets(
       fichiers.map(({libelle, fichier}) => ({libelle, enregistrer: () => enregistrerFichier(fichier)})),
-      async (enregistres) => {
-        if (!enregistres) return
-        const reponse = await appeler('telecharger-cadeau', {id: cadeau.id, appareil: cleAppareil()}).catch(() => null)
-        if (reponse?.ok) {
-          cadeau.lectures_restantes = 0
-          enregistrer({id: cadeau.id, lectures_restantes: 0, ouvert: true})
-          ui.lectures(0, true)
-          ui.toast(t.telechargeOk)
-        }
-      },
+      (enregistres) => { if (enregistres) marquerTelecharge() },
     )
+  }
+
+  let enregistrement = false
+
+  const marquerTelecharge = async () => {
+    const reponse = await appeler('telecharger-cadeau', {id: cadeau.id, appareil: cleAppareil()}).catch(() => null)
+    if (reponse?.ok) {
+      cadeau.lectures_restantes = 0
+      enregistrer({id: cadeau.id, lectures_restantes: 0, ouvert: true})
+      ui.lectures(0, true)
+      ui.toast(t.telechargeOk)
+    }
+  }
+
+  const video = () => {
+    ui.cacher()
+    lecteur.pause()
+    enregistrement = true
+    const lance = enregistrerVideo({
+      expediteur: cadeau.expediteur,
+      texte: contenu.texte,
+      voix: contenu.voix ? lecteur : null,
+      onFin: (gardee) => {
+        enregistrement = false
+        ui.montrer(cadeau, contenu, rappelsPanneau)
+        ui.lectures(cadeau.lectures_restantes)
+        majLecture()
+        if (gardee) marquerTelecharge()
+      },
+    })
+    if (!lance) {
+      enregistrement = false
+      ui.montrer(cadeau, contenu, rappelsPanneau)
+      ui.toast(t.videoImpossible)
+    }
+  }
+
+  const rappelsPanneau = {
+    fermer: () => fermer(),
+    lecture: () => basculerVoix(),
+    telecharger: () => telecharger(),
+    video,
+    dureeVideo: () => dureeVideo(contenu?.voix ? lecteur.duration : 0),
   }
 
   const afficher = async (donnees) => {
@@ -251,7 +330,7 @@ export const creerCadeauRecu = ({cadeau, parent, ui, lecteur, place, onOuverture
     debutApparition = performance.now() / 1000
     affiche = true
 
-    ui.montrer(cadeau, contenu, {fermer, lecture: basculerVoix, telecharger})
+    ui.montrer(cadeau, contenu, rappelsPanneau)
     ui.lectures(cadeau.lectures_restantes)
     if (contenu.voix) {
       lecteur.src = contenu.voix
@@ -299,6 +378,7 @@ export const creerCadeauRecu = ({cadeau, parent, ui, lecteur, place, onOuverture
         if (q === 1) debutApparition = null
       }
       pivot.position.y = hauteur + 0.25 + Math.sin(temps * 1.6) * 0.04
+      if (enregistrement) rotation.glisser(0.6)
       rotation.appliquer(pivot, angleVers(pivot, groupe, camera, cible))
     }
   }

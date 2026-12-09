@@ -25,6 +25,15 @@ const STYLES = `
 .ic-dialogue .oui{margin-top:16px;width:100%;min-height:52px;border:none;border-radius:999px;background:#521119;color:#F6EBDD;font-family:inherit;font-size:16px;font-weight:900}
 .ic-dialogue .fichier{margin-top:10px;width:100%;min-height:50px;border:2px solid #521119;border-radius:999px;background:transparent;color:#521119;font-family:inherit;font-size:15px;font-weight:800}
 .ic-dialogue .fichier.fait{border-color:#5DBB63;color:#2B5240}
+.ic-choix{position:fixed;left:0;right:0;bottom:0;z-index:31;background:#FFFDF9;border-radius:24px 24px 0 0;padding:22px 20px 26px;color:#521119;font-family:Nunito,system-ui,sans-serif}
+.ic-choix p.titre{margin:0;font-size:21px;font-weight:900}
+.ic-choix p.texte{margin:6px 0 0;font-size:14px;line-height:1.45;color:#6A1E28}
+.ic-option{margin-top:12px;width:100%;text-align:left;border:2px solid #E8D6C8;background:#fff;border-radius:18px;padding:14px 16px;font-family:inherit;color:#521119;display:flex;gap:12px;align-items:center}
+.ic-option.conseil{border-color:#521119;background:#F6EBDD}
+.ic-option b{display:block;font-size:16px;font-weight:900}
+.ic-option small{display:block;margin-top:3px;font-size:13px;line-height:1.4;color:#6A1E28}
+.ic-option em{font-style:normal;font-size:11px;font-weight:800;color:#F6EBDD;background:#B8232F;border-radius:999px;padding:2px 8px;margin-left:4px;vertical-align:2px}
+.ic-choix .plus-tard{margin-top:8px;width:100%;min-height:46px;border:none;background:transparent;color:#521119;font-family:inherit;font-size:15px;font-weight:800}
 .ic-dialogue .non{margin-top:6px;width:100%;min-height:46px;border:none;background:transparent;color:#521119;font-family:inherit;font-size:15px;font-weight:800}
 .ic-compteur{position:fixed;left:16px;top:44px;z-index:14;min-height:44px;padding:0 16px 0 12px;border:none;border-radius:999px;background:rgba(82,17,25,.9);color:#F6EBDD;font-family:Nunito,system-ui,sans-serif;font-size:14px;font-weight:800;display:flex;align-items:center;gap:8px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .ic-compteur em{font-style:normal;color:#F3965C}
@@ -51,6 +60,8 @@ const ICONES = {
   lecture: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5 L19 12 L8 19 Z" fill="#F6EBDD"/></svg>',
   pause: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" fill="#F6EBDD"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#F6EBDD"/></svg>',
   telecharger: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 4 V15 M7 10 L12 15 L17 10 M5 20 H19" fill="none" stroke="#521119" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  video: '<svg viewBox="0 0 24 24" width="30" height="30" style="flex:none" aria-hidden="true"><rect x="3" y="5" width="14" height="14" rx="3" fill="none" stroke="#B8232F" stroke-width="2.2"/><path d="M17 10 L22 7 V17 L17 14 Z" fill="#B8232F"/></svg>',
+  carte: '<svg viewBox="0 0 24 24" width="30" height="30" style="flex:none" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2" fill="none" stroke="#521119" stroke-width="2"/><rect x="7" y="6" width="10" height="8" fill="#F3965C"/><path d="M7 17 H17" stroke="#521119" stroke-width="2" stroke-linecap="round"/></svg>',
   grandTelecharger: '<svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><path d="M12 3 V15 M7 10 L12 15 L17 10 M5 20 H19" fill="none" stroke="#B8232F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   cadeau: (c = '#F3965C') => `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="10" width="18" height="11" rx="1.5" fill="none" stroke="${c}" stroke-width="2.2"/><rect x="2" y="7" width="20" height="4" rx="1" fill="none" stroke="${c}" stroke-width="2.2"/><path d="M12 7 V21 M12 7 C9 2 5 4 7 6.5 M12 7 C15 2 19 4 17 6.5" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/></svg>`,
   plein: (c) => `<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="1.5" fill="${c}"/><rect x="3" y="7" width="18" height="4" rx="1" fill="${c}"/><rect x="11" y="7" width="2.5" height="14" fill="#F6EBDD"/><path d="M12 7 C9 2 5 4 7 6.5 M12 7 C15 2 19 4 17 6.5" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"/></svg>`,
@@ -90,14 +101,20 @@ export const creerInterfaceCadeaux = () => {
   panneau.querySelector('.ic-lire').addEventListener('click', () => rappels.lecture?.())
   panneau.querySelector('.ic-telecharger').addEventListener('click', () => {
     const voile = creer('<div class="ic-voile"></div>')
-    const dialogue = creer(`<div class="ic-dialogue" role="dialog">${ICONES.grandTelecharger}
-      <p class="titre">${t.telechargerTitre(echapper(rappels.expediteur))}</p><p class="texte">${t.telechargerTexte}</p>
-      <button type="button" class="oui">${t.telecharger}</button><button type="button" class="non">${t.plusTard}</button></div>`)
-    const fermer = () => { voile.remove(); dialogue.remove(); feuilleOuverte = null }
+    const choix = creer(`<div class="ic-choix" role="dialog">
+      <p class="titre">${t.garderTitre(echapper(rappels.expediteur))}</p><p class="texte">${t.garderTexte}</p>
+      <button type="button" class="ic-option conseil" data-choix="video">${ICONES.video}<span><b>${t.videoSouvenir}<em>${t.conseille}</em></b><small>${t.videoDescription(duree(rappels.dureeVideo?.() || 15))}</small></span></button>
+      <button type="button" class="ic-option" data-choix="fichiers">${ICONES.carte}<span><b>${t.carteEtVoix}</b><small>${t.carteEtVoixDescription}</small></span></button>
+      <button type="button" class="plus-tard">${t.plusTard}</button></div>`)
+    const fermer = () => { voile.remove(); choix.remove(); feuilleOuverte = null }
     voile.addEventListener('click', fermer)
-    dialogue.querySelector('.non').addEventListener('click', fermer)
-    dialogue.querySelector('.oui').addEventListener('click', () => { fermer(); rappels.telecharger?.() })
-    document.body.append(voile, dialogue)
+    choix.querySelector('.plus-tard').addEventListener('click', fermer)
+    choix.querySelectorAll('[data-choix]').forEach((bouton) => bouton.addEventListener('click', () => {
+      fermer()
+      if (bouton.dataset.choix === 'video') rappels.video?.()
+      else rappels.telecharger?.()
+    }))
+    document.body.append(voile, choix)
     feuilleOuverte = fermer
   })
 

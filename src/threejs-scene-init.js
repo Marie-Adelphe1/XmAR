@@ -10,7 +10,6 @@ const TAILLE_MAX = 2.4
 const HAUTEUR_TELEPHONE = 1.5
 const DISTANCE_MAX = 4
 const DUREE_CONSEILS = 6
-const DELAI_SECOURS = 6
 const DEBUG = true
 
 const LISSAGE = 0.3
@@ -44,9 +43,6 @@ export const initScenePipelineModule = () => {
   let etatSuivi = ''
   let raisonSuivi = ''
   let debut = null
-  let debutCalibrage = null
-  let bascule = false
-  const echelleReelle = window.XMAR_ECHELLE === 'absolute'
   const raycaster = new THREE.Raycaster()
   const solVirtuel = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0)
   const pointVise = new THREE.Vector3()
@@ -352,14 +348,15 @@ export const initScenePipelineModule = () => {
     if (raisonSuivi === 'INSUFFICIENT_FEATURES' || raisonSuivi === 'INSUFFICIENT_LIGHT') {
       return 'Visez un sol plus éclairé ou avec des motifs (tapis, parquet)'
     }
-    if (raisonSuivi === 'INITIALIZING' && echelleReelle) {
-      return "Mesure de la pièce : visez le sol et déplacez lentement le téléphone d'environ un mètre, de gauche à droite."
-    }
     return 'Bougez doucement le téléphone de gauche à droite pour scanner la pièce'
   }
 
   return {
     name: 'xmar-sapin',
+
+    onRender: () => {
+      (window.XMAR_APRES_RENDU || []).forEach((rappel) => rappel())
+    },
 
     onStart: ({canvas}) => {
       const {scene, camera, renderer} = XR8.Threejs.xrScene()
@@ -409,21 +406,9 @@ export const initScenePipelineModule = () => {
 
       recollerAuSol(camera)
 
-      const calibrageEnCours = echelleReelle && raisonSuivi === 'INITIALIZING'
-      if (calibrageEnCours && debutCalibrage === null) debutCalibrage = t
-      if (!calibrageEnCours) debutCalibrage = null
-      if (calibrageEnCours && !bascule && t - debutCalibrage > DELAI_SECOURS) {
-        bascule = true
-        setTimeout(() => {
-          window.location.search = '?mode=simple'
-        }, 2500)
-      }
-
-      const conseilsDemarrage = !echelleReelle && mode === MODE_POSE && debut !== null && t - debut < DUREE_CONSEILS
+      const conseilsDemarrage = mode === MODE_POSE && debut !== null && t - debut < DUREE_CONSEILS
       if (mode === MODE_QUESTION) {
         ecrireConsigne('')
-      } else if (bascule) {
-        ecrireConsigne("La mesure de la pièce n'aboutit pas sur ce téléphone : on passe en mode simple, un instant…")
       } else if (conseilsDemarrage) {
         ecrireConsigne('Pour un sapin bien stable : une pièce éclairée, un sol avec des motifs et des gestes lents.')
       } else if (onVise && !suiviOk) {

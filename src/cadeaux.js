@@ -238,6 +238,7 @@ export const creerCadeaux = (parent) => {
 
   const ui = creerInterfaceCadeaux()
   const lecteur = new Audio()
+  lecteur.crossOrigin = 'anonymous'
   document.addEventListener('touchend', () => {
     lecteur.muted = true
     lecteur.play().catch(() => {}).finally(() => {
