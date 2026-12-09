@@ -88,7 +88,7 @@ Le détail figure dans [CREDITS.md](CREDITS.md).
 
 ## Autrice
 
-Conçu et développé par **Marie-Adelphe Aguessy** [@XmARbyAma](https://xmar2026.vercel.app)
+Conçu et développé par **Marie-Adelphe AGUESSY** [@XmARbyAma](https://xmar2026.vercel.app)
 
 ---
 
