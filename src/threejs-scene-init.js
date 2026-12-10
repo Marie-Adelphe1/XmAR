@@ -10,7 +10,7 @@ const TAILLE_MAX = 2.4
 const HAUTEUR_TELEPHONE = 1.5
 const DISTANCE_MAX = 4
 const DUREE_CONSEILS = 6
-const DEBUG = true
+const DEBUG = false
 
 const LISSAGE = 0.3
 const SEUIL_DEPLACEMENT = 0.03
