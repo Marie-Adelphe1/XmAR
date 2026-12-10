@@ -30,7 +30,7 @@ Le projet est volontairement éphémère, comme la magie de Noël : chaque cadea
 
 | Rôle | Outil |
 |---|---|
-| Réalité augmentée | [8th Wall](https://8thwall.org), moteur open source |
+| Réalité augmentée | [8th Wall](https://8thwall.org) : XR Engine (binaire distribué) et outils open source |
 | Rendu 3D | [Three.js](https://threejs.org) |
 | Build et serveur de développement | [Vite](https://vite.dev) |
 | Base de données, stockage, fonctions serveur | [Supabase](https://supabase.com) (Postgres, Storage, Edge Functions, pg_cron) |
@@ -74,7 +74,8 @@ La clé secrète de Supabase n'apparaît jamais dans ce dépôt : les fonctions 
 
 ## Crédits
 
-- Moteur de réalité augmentée et base du projet : exemple `threejs-world-effects` de [8th Wall](https://8thwall.org), licence MIT.
+- Moteur de réalité augmentée : 8th Wall XR Engine, © 2026 Niantic Spatial, Inc., utilisé sous la [XR Engine License Agreement](https://github.com/8thwall/engine/blob/main/LICENSE), fourni sans garantie.
+- Base du projet, XRExtras et landing page : [8th Wall](https://8thwall.org), licence MIT.
 - Sapin : « Stylized Christmas Tree » par WillowBoxArt, licence CC BY 4.0, modifié.
 - Musique : « We Wish You a Merry Christmas » par abydos_music, Pixabay Content License.
 - Voix : synthèse Piper, voix « siwis », licence CC BY 4.0.
@@ -94,4 +95,4 @@ Conçu et développé par **Marie-Adelphe AGUESSY** [@XmARbyAma](https://xmar202
 
 ## English
 
-**XmAR is a web-based augmented reality Christmas tree you can place in your room, and under which people leave each other gifts:** a voice message, photos turned into 3D figurines, and a short note. Gifts are protected by a one-time link and a code, can be played three times, and are then erased. Built with the 8th Wall open-source engine, Three.js, Vite and Supabase, with in-browser photo cut-out (U²-Net on ONNX Runtime Web). Try it on a phone at [xmar2026.vercel.app](https://xmar2026.vercel.app).
+**XmAR is a web-based augmented reality Christmas tree you can place in your room, and under which people leave each other gifts:** a voice message, photos turned into 3D figurines, and a short note. Gifts are protected by a one-time link and a code, can be played three times, and are then erased. Built with the 8th Wall XR Engine (© Niantic Spatial, Inc., XR Engine License Agreement), Three.js, Vite and Supabase, with in-browser photo cut-out (U²-Net on ONNX Runtime Web). Try it on a phone at [xmar2026.vercel.app](https://xmar2026.vercel.app).

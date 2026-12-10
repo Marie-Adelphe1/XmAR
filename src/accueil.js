@@ -22,7 +22,6 @@ const PAGES = [
 
 const DUREE_LOGO = 3300   
 
-// ===== Styles et animations =====
 const STYLES = `
 .xa-logo{position:fixed;inset:0;z-index:40;background:#FFFDF9;display:flex;align-items:center;justify-content:center;transition:opacity .5s ease,transform .5s ease}
 .xa-logo.xa-sortie{opacity:0;transform:scale(1.04)}
@@ -85,7 +84,6 @@ const STYLES = `
 @keyframes xa-battre{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
 `
 
-// ===== Icônes du haut-parleur =====
 const HP_ACTIF = `<svg viewBox="0 0 48 48" aria-hidden="true">
 <g class="a-hp"><path d="M7 19 H15 L26 10 V38 L15 29 H7 Z" fill="#D9A441" stroke="#521119" stroke-width="2" stroke-linejoin="round"/><path d="M10 22 V26" stroke="#F2C14E" stroke-width="2" stroke-linecap="round"/></g>
 <ellipse cx="21" cy="8" rx="5" ry="2.4" fill="#3F6B4E" stroke="#521119" stroke-width="1.2" transform="rotate(-25 21 8)"/><circle cx="26" cy="9" r="2.6" fill="#B8232F" stroke="#521119" stroke-width="1.2"/>
@@ -97,7 +95,6 @@ const HP_COUPE = `<svg viewBox="0 0 48 48" aria-hidden="true">
 <path d="M7 19 H15 L26 10 V38 L15 29 H7 Z" fill="#D9B8A8" stroke="#521119" stroke-width="2" stroke-linejoin="round"/><ellipse cx="21" cy="8" rx="5" ry="2.4" fill="#D9B8A8" stroke="#521119" stroke-width="1.2" transform="rotate(-25 21 8)"/>
 <path d="M32 19 L42 29 M42 19 L32 29" stroke="#521119" stroke-width="3" stroke-linecap="round"/></svg>`
 
-// ===== Illustrations animées =====
 const ETOILE = (x, y, taille, delai) =>
   `<path class="a-b" style="animation-delay:${delai}s" transform="translate(${x} ${y}) scale(${taille})" d="M0 -10 l2.6 7.4 L10 0 l-7.4 2.6 L0 10 l-2.6 -7.4 L-10 0 l7.4 -2.6 Z" fill="#D9A441"/>`
 
@@ -199,7 +196,6 @@ const afficherLogo = async () => {
     <svg class="xa-etoile" style="top:34%;left:22%" viewBox="-10 -10 20 20"><path d="M0 -10 l2.6 7.4 L10 0 l-7.4 2.6 L0 10 l-2.6 -7.4 L-10 0 l7.4 -2.6 Z" fill="#D9A441"/></svg>
     <svg class="xa-etoile" style="top:58%;right:20%;animation-delay:.9s" viewBox="-10 -10 20 20"><path d="M0 -10 l2.6 7.4 L10 0 l-7.4 2.6 L0 10 l-2.6 -7.4 L-10 0 l7.4 -2.6 Z" fill="#D9A441"/></svg>
     <svg class="xa-etoile" style="top:40%;right:26%;animation-delay:1.3s;width:12px;height:12px" viewBox="-10 -10 20 20"><path d="M0 -10 l2.6 7.4 L10 0 l-7.4 2.6 L0 10 l-2.6 -7.4 L-10 0 l7.4 -2.6 Z" fill="#B8232F"/></svg>`
-  // Si le fichier du logo manque, on affiche un logo texte
   ecran.querySelector('img').addEventListener('error', (event) => {
     const texte = document.createElement('div')
     texte.className = 'xa-logo-texte'

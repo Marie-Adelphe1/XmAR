@@ -1,5 +1,6 @@
 {
-  "name": "threejs-world-effects-example",
+  "name": "xmar",
+  "private": true,
   "scripts": {
     "serve": "vite",
     "build": "vite build",

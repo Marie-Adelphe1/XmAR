@@ -1,7 +1,16 @@
 # Crédits
 
+Moteur de réalité augmentée
+8th Wall XR Engine (binaire distribué, @8thwall/engine-binary), créé par Niantic Spatial, Inc.
+Copyright © 2026 Niantic Spatial, Inc. All rights reserved.
+Utilisé sous la licence « XR Engine License Agreement » : https://github.com/8thwall/engine/blob/main/LICENSE
+Le logiciel est fourni sans garantie, selon la clause d'exclusion de garanties de cette licence.
+XmAR n'est ni affilié à Niantic Spatial, ni approuvé par Niantic Spatial.
+
+Base du projet, XRExtras et landing page
 XmAR est construit à partir de l'exemple « three.js World Effects » de 8th Wall
-(https://github.com/8thwall/threejs-world-effects-example), sous licence MIT.
+(https://github.com/8thwall/threejs-world-effects-example) et utilise @8thwall/xrextras
+et @8thwall/landing-page, sous licence MIT.
 
 Sapin : « Stylized Christmas Tree & Decorations » par WillowBoxArt
 (https://sketchfab.com/3d-models/stylized-christmas-tree-decorations-8d2e3a21509245db877d8da8de555b2c),

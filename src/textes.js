@@ -163,7 +163,7 @@ const TEXTES = {
       ['Ce que nous gardons', "Une fois un cadeau lu ou téléchargé, il ne reste que sa couleur, le prénom de l'expéditeur et la date, pour pouvoir reconstruire votre sapin si besoin. Un cadeau jamais ouvert est effacé au bout de 30 jours. Le cadeau d'Ama, lui, reste toujours sous votre sapin. Si vous laissez un avis, votre nom, votre e-mail et votre message sont conservés pour qu'Ama puisse vous lire et vous répondre."],
     ],
     credits: 'Crédits',
-    creditsTexte: 'Sapin : « Stylized Christmas Tree » par WillowBoxArt (CC BY 4.0), modifié · Musique : « We Wish You a Merry Christmas » par abydos_music (Pixabay) · Voix : synthèse Piper, voix « siwis » (CC BY 4.0) · Détourage : U²-Net (Apache 2.0) · Réalité augmentée : moteur open source 8th Wall.',
+    creditsTexte: 'Sapin : « Stylized Christmas Tree » par WillowBoxArt (CC BY 4.0), modifié · Musique : « We Wish You a Merry Christmas » par abydos_music (Pixabay) · Voix : synthèse Piper, voix « siwis » (CC BY 4.0) · Détourage : U²-Net (Apache 2.0) · Réalité augmentée : 8th Wall XR Engine © 2026 Niantic Spatial, Inc., utilisé sous la licence XR Engine License Agreement (github.com/8thwall/engine), fourni sans garantie.',
     copyright: '© Noël 2026 · Marie-Adelphe A.',
   },
   en: {
@@ -330,7 +330,7 @@ const TEXTES = {
       ['What we keep', "Once a gift has been played or downloaded, only its colour, the sender's first name and the date remain, so your tree can be rebuilt if needed. A gift that is never opened is erased after 30 days. Ama's gift always stays under your tree. If you leave feedback, your name, email and message are kept so Ama can read and reply to you."],
     ],
     credits: 'Credits',
-    creditsTexte: 'Tree: “Stylized Christmas Tree” by WillowBoxArt (CC BY 4.0), modified · Music: “We Wish You a Merry Christmas” by abydos_music (Pixabay) · Voice: Piper speech synthesis, “siwis” voice (CC BY 4.0) · Cut-out: U²-Net (Apache 2.0) · Augmented reality: 8th Wall open-source engine.',
+    creditsTexte: 'Tree: “Stylized Christmas Tree” by WillowBoxArt (CC BY 4.0), modified · Music: “We Wish You a Merry Christmas” by abydos_music (Pixabay) · Voice: Piper speech synthesis, “siwis” voice (CC BY 4.0) · Cut-out: U²-Net (Apache 2.0) · Augmented reality: 8th Wall XR Engine © 2026 Niantic Spatial, Inc., used under the XR Engine License Agreement (github.com/8thwall/engine), provided without warranty.',
     copyright: '© Christmas 2026 · Marie-Adelphe A.',
   },
 }

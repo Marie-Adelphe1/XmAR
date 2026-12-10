@@ -3,7 +3,7 @@ import {t} from './textes'
 
 const STYLES = `
 .xo{position:fixed;inset:0;z-index:100;overflow:auto;background:#FFFFFF;color:#521119;font-family:Nunito,system-ui,sans-serif}
-.xo-logo{position:absolute;left:48px;top:40px;height:44px;width:auto}
+.xo-logo{position:absolute;left:48px;top:32px;height:80px;width:auto}
 .xo-centre{min-height:100%;box-sizing:border-box;padding:120px 24px 60px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .xo-qr{padding:16px;border:2px solid #F0E2D6;border-radius:20px;line-height:0}
 .xo-qr svg{width:240px;height:240px}
