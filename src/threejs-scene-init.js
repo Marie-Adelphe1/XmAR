@@ -12,10 +12,6 @@ const DISTANCE_MAX = 4
 const DUREE_CONSEILS = 6
 const DEBUG = false
 
-const LISSAGE = 0.3
-const SEUIL_DEPLACEMENT = 0.03
-const SEUIL_ROTATION = 0.03
-
 const COULEUR_ATTENTE = 0xD9A441
 const COULEUR_OK = 0x5DBB63
 
@@ -48,8 +44,6 @@ export const initScenePipelineModule = () => {
   const pointVise = new THREE.Vector3()
   const direction = new THREE.Vector3()
   const pointTouche = new THREE.Vector2()
-  const projete = new THREE.Vector3()
-  const cameraLissee = {position: new THREE.Vector3(), rotation: new THREE.Quaternion(), prete: false}
 
   const styleBulle = {
     position: 'fixed', left: '16px', bottom: '16%', maxWidth: '78%',
@@ -244,24 +238,6 @@ export const initScenePipelineModule = () => {
     creerInterface()
   }
 
-  const lisserCamera = (camera) => {
-    if (!cameraLissee.prete) {
-      cameraLissee.position.copy(camera.position)
-      cameraLissee.rotation.copy(camera.quaternion)
-      cameraLissee.prete = true
-      return
-    }
-    const ecart = cameraLissee.position.distanceTo(camera.position)
-    const angle = cameraLissee.rotation.angleTo(camera.quaternion)
-    const suiviPosition = Math.min(1, Math.max(LISSAGE, ecart / SEUIL_DEPLACEMENT))
-    const suiviRotation = Math.min(1, Math.max(LISSAGE, angle / SEUIL_ROTATION))
-    cameraLissee.position.lerp(camera.position, suiviPosition)
-    cameraLissee.rotation.slerp(camera.quaternion, suiviRotation)
-    camera.position.copy(cameraLissee.position)
-    camera.quaternion.copy(cameraLissee.rotation)
-    camera.updateMatrixWorld(true)
-  }
-
   const viser = (camera) => {
     let point = null
     let type = 'aucun'
@@ -293,27 +269,6 @@ export const initScenePipelineModule = () => {
       valide = suiviOk && regardeVersLeBas && distance <= DISTANCE_MAX
     }
     return {point, valide, type, distance}
-  }
-
-  const recollerAuSol = (camera) => {
-    if (mode === MODE_POSE || mode === MODE_DEPLACEMENT || !ensemble.visible) return
-    if (typeof XR8.XrController.hitTest !== 'function') return
-
-    projete.copy(ensemble.position).project(camera)
-    const x = (projete.x + 1) / 2
-    const y = (1 - projete.y) / 2
-    if (projete.z > 1 || x < 0.05 || x > 0.95 || y < 0.05 || y > 0.95) return
-
-    const impacts = XR8.XrController.hitTest(x, y, ['FEATURE_POINT'])
-    const sol = impacts.find((i) => i.type === 'DETECTED_SURFACE') ||
-                impacts.find((i) => i.type === 'ESTIMATED_SURFACE')
-    if (!sol) return
-
-    const ecartHorizontal = Math.hypot(sol.position.x - ensemble.position.x, sol.position.z - ensemble.position.z)
-    if (ecartHorizontal > 0.5) return
-
-    ensemble.position.y += (sol.position.y - ensemble.position.y) * 0.05
-    ombre.position.y = ensemble.position.y
   }
 
   const poserSapin = (camera) => {
@@ -392,8 +347,6 @@ export const initScenePipelineModule = () => {
       const t = performance.now() / 1000
       const onVise = mode === MODE_POSE || mode === MODE_DEPLACEMENT
 
-      lisserCamera(camera)
-
       const visee = viser(camera)
       viseeValide = onVise && visee.valide
       repere.visible = onVise && !!visee.point && suiviOk
@@ -403,8 +356,6 @@ export const initScenePipelineModule = () => {
         const pulsation = 1 + Math.sin(t * 4) * 0.05
         repere.scale.set(pulsation, 1, pulsation)
       }
-
-      recollerAuSol(camera)
 
       const conseilsDemarrage = mode === MODE_POSE && debut !== null && t - debut < DUREE_CONSEILS
       if (mode === MODE_QUESTION) {
