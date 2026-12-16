@@ -11,10 +11,11 @@ Deno.serve(async (req) => {
 
   const db = base()
   const {data: cadeau} = await db.from('cadeaux')
-    .select('id, expediteur, texte, voix, photos, lectures_restantes, contenu_efface')
+    .select('id, expediteur, texte, voix, photos, lectures_restantes, contenu_efface, ouvrir_le')
     .eq('id', corps.id).eq('appareil_hash', appareil).maybeSingle()
   if (!cadeau) return repondre(req, 404, {erreur: 'introuvable'})
   if (cadeau.contenu_efface || cadeau.lectures_restantes <= 0) return repondre(req, 410, {erreur: 'epuise'})
+  if (cadeau.ouvrir_le && new Date(cadeau.ouvrir_le) > new Date()) return repondre(req, 425, {erreur: 'trop_tot', ouvrir_le: cadeau.ouvrir_le})
 
   const restantes = cadeau.lectures_restantes - 1
   const {data: misAJour} = await db.from('cadeaux')

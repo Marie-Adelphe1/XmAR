@@ -9,6 +9,8 @@ const PRENOM_MAX = 40
 const COTE_PHOTO = 1200
 const CLE_PRENOM = 'xmar-prenom'
 
+const avantNoel = () => Date.now() < Date.UTC(new Date().getUTCFullYear(), 11, 24, 23)
+
 const STYLES = `
 .of-voile{position:fixed;inset:0;z-index:30;background:rgba(40,10,14,.45)}
 .of-feuille{position:fixed;left:0;right:0;top:84px;bottom:0;z-index:31;background:#FFFDF9;border-radius:24px 24px 0 0;box-shadow:0 -6px 20px rgba(0,0,0,.25);color:#521119;font-family:Nunito,system-ui,sans-serif;display:flex;flex-direction:column}
@@ -52,6 +54,9 @@ const STYLES = `
 .of-choix button.annuler{border:none;min-height:44px}
 .of-astuce{margin:8px 0 0;font-size:12px;line-height:1.4;color:#6A1E28}
 .of-compteur{margin:4px 0 0;text-align:right;font-size:12px;color:#B26C4D}
+.of-quand{display:flex;gap:8px;margin-top:10px}
+.of-quand button{flex:1;min-height:48px;border:2px solid #E8D6C8;border-radius:14px;background:#FFFDF9;color:#521119;font-family:inherit;font-size:14px;font-weight:800}
+.of-quand button.choisi{border-color:#521119;background:#F6EBDD;font-weight:900}
 .of-note{margin:14px 0 0;font-size:12px;line-height:1.45;color:#6A1E28}
 .of-erreur{margin:0 0 10px;font-size:14px;font-weight:700;color:#B8232F;text-align:center}
 .of-centre{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 32px;text-align:center}
@@ -66,6 +71,7 @@ const STYLES = `
 const ICONES = {
   micro: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="#521119" stroke-width="2.2"/><path d="M5.5 11 a6.5 6.5 0 0 0 13 0 M12 17.5 V21" fill="none" stroke="#521119" stroke-width="2.2" stroke-linecap="round"/></svg>',
   photo: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="#521119" stroke-width="2.2"/><circle cx="9" cy="10" r="2" fill="#521119"/><path d="M4 18 L10 13 L14 16 L17 13 L21 17" fill="none" stroke="#521119" stroke-width="2"/></svg>',
+  sapin: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2 L18 11 H15 L20 18 H4 L9 11 H6 Z" fill="#3F6B4E"/><rect x="10.5" y="18" width="3" height="4" fill="#7A4A2A"/></svg>',
   mot: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 20 L5 15 L15.5 4.5 a2.1 2.1 0 0 1 3 3 L8 18 Z" fill="none" stroke="#521119" stroke-width="2.2" stroke-linejoin="round"/></svg>',
   lecture: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5 L19 12 L8 19 Z" fill="#F6EBDD"/></svg>',
   pause: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" fill="#F6EBDD"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#F6EBDD"/></svg>',
@@ -126,7 +132,7 @@ const musique = (pause) => {
 
 export const ouvrirOffrir = () => {
   preparerStyles()
-  const etat = {voix: null, voixUrl: null, photos: [], enregistrement: null}
+  const etat = {voix: null, voixUrl: null, photos: [], enregistrement: null, noel: false}
   let prenomMemorise = ''
   try { prenomMemorise = localStorage.getItem(CLE_PRENOM) || '' } catch (e) {}
 
@@ -179,6 +185,11 @@ export const ouvrirOffrir = () => {
           <textarea class="of-champ" name="texte" maxlength="${TEXTE_MAX}" style="height:84px;resize:none" placeholder="${t.offrirMotExemple}">${echapper(texte)}</textarea>
           <p class="of-compteur"><span>${texte.length}</span> / ${TEXTE_MAX}</p>
         </div>
+        ${avantNoel() ? `<div class="of-carte">
+          <h3>${ICONES.sapin}${t.offrirQuand}</h3>
+          <div class="of-quand"><button type="button" data-noel="non" class="${etat.noel ? '' : 'choisi'}">${t.offrirMaintenant}</button><button type="button" data-noel="oui" class="${etat.noel ? 'choisi' : ''}">${t.offrirLe25}</button></div>
+          <p class="of-astuce">${t.offrirLe25Aide}</p>
+        </div>` : ''}
         <p class="of-note">${t.offrirConfidentialite}</p>
       </div>
       <div class="of-pied">${erreur ? `<p class="of-erreur">${erreur}</p>` : ''}<button type="button" class="of-principal" data-action="emballer">${t.offrirEmballer}</button></div>`
@@ -240,6 +251,10 @@ export const ouvrirOffrir = () => {
       dessinerComposer()
     }))
     feuille.querySelector('[data-action=emballer]').addEventListener('click', emballer)
+    feuille.querySelectorAll('[data-noel]').forEach((bouton) => bouton.addEventListener('click', () => {
+      etat.noel = bouton.dataset.noel === 'oui'
+      feuille.querySelectorAll('[data-noel]').forEach((b) => b.classList.toggle('choisi', b === bouton))
+    }))
     majBouton()
   }
 
@@ -388,6 +403,7 @@ export const ouvrirOffrir = () => {
       voix: etat.voix ? etat.voix.type : null,
       photos: etat.photos.map((p) => p.blob.type),
       langue,
+      noel: etat.noel && avantNoel(),
     }).catch(() => null)
     if (!creation || !creation.ok) {
       return echec(creation?.statut === 429 ? t.offrirTropDeCadeaux : t.offrirEchec)
@@ -406,13 +422,14 @@ export const ouvrirOffrir = () => {
     const confirmation = await appeler('confirmer-cadeau', {id, jeton}).catch(() => null)
     if (!confirmation || !confirmation.ok) return echec(t.offrirEchec)
     dessinerEmballage(1)
-    setTimeout(() => dessinerPret(id, code), 400)
+    const noel = etat.noel && avantNoel()
+    setTimeout(() => dessinerPret(id, code, noel), 400)
   }
 
-  const dessinerPret = (id, code) => {
+  const dessinerPret = (id, code, noel) => {
     const lien = `${window.location.origin}${window.location.pathname}?c=${id}`
     const codeLisible = `${code.slice(0, 3)} ${code.slice(3)}`
-    const message = t.offrirMessage(lien, codeLisible, `${window.location.origin}${window.location.pathname}`)
+    const message = t.offrirMessage(lien, codeLisible, `${window.location.origin}${window.location.pathname}`, noel)
     feuille.classList.add('basse')
     feuille.innerHTML = `${entete(t.offrirPret)}
       <div class="of-corps">

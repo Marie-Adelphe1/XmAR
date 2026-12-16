@@ -4,6 +4,11 @@ const FORMATS_VOIX: Record<string, string> = {'audio/webm': 'webm', 'audio/mp4':
 const FORMATS_PHOTO: Record<string, string> = {'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/png': 'png'}
 const LIMITE_PAR_HEURE = 10
 
+const ouvertureNoel = () => {
+  const noel = new Date(`${new Date().getUTCFullYear()}-12-24T23:00:00Z`)
+  return noel > new Date() ? noel.toISOString() : null
+}
+
 Deno.serve(async (req) => {
   const refus = filtrer(req)
   if (refus) return refus
@@ -15,6 +20,7 @@ Deno.serve(async (req) => {
   const voix = corps.voix ? String(corps.voix) : ''
   const photos = Array.isArray(corps.photos) ? corps.photos.map(String) : []
   const langue = corps.langue === 'en' ? 'en' : 'fr'
+  const ouvrirLe = corps.noel === true ? ouvertureNoel() : null
 
   if (!expediteur || expediteur.length > 40) return repondre(req, 400, {erreur: 'expediteur'})
   if (texte.length > 300) return repondre(req, 400, {erreur: 'texte'})
@@ -44,6 +50,7 @@ Deno.serve(async (req) => {
     code_hash: await empreinte(`${id}:${code}`),
     jeton_hash: await empreinte(jeton),
     createur_empreinte: trace,
+    ouvrir_le: ouvrirLe,
   })
   if (error) {
     console.error('creation', error)

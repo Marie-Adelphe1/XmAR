@@ -1,6 +1,6 @@
 import {t} from './textes'
 import {appeler, cleAppareil} from './serveur'
-import {choisirCouleur, enregistrer, nouveau, rubanPour, synchroniser} from './mes-cadeaux'
+import {choisirCouleur, enregistrer, nouveau, rubanPour, synchroniser, enAttente} from './mes-cadeaux'
 
 const STYLES = `
 .rc-ecran{position:fixed;inset:0;z-index:50;background:#FFFDF9;color:#521119;font-family:Nunito,system-ui,sans-serif;display:flex;flex-direction:column}
@@ -63,7 +63,7 @@ export const accueillirCadeau = (id) => new Promise((terminer) => {
 
   const trouve = (cadeau) => {
     dessiner(`${paquet(cadeau.couleur, rubanPour(cadeau.couleur))}<p class="sur">${t.recBonCode}</p>
-      <h1>${t.recTrouve(echapper(cadeau.expediteur))}</h1><p class="texte">${t.recTrouveTexte}</p>`,
+      <h1>${t.recTrouve(echapper(cadeau.expediteur))}</h1><p class="texte">${enAttente(cadeau) ? t.recTrouveTexteNoel : t.recTrouveTexte}</p>`,
       `<button type="button" class="rc-principal">${t.recVoirSapin}</button>`)
     ecran.querySelector('.rc-principal').addEventListener('click', finir)
   }

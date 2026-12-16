@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import {t} from './textes'
 import {appeler, cleAppareil} from './serveur'
-import {enregistrer, rubanPour} from './mes-cadeaux'
+import {enAttente, enregistrer, joursAvant, rubanPour} from './mes-cadeaux'
 import {angleVers, creerEclat, creerModele, rebond} from './modele-cadeau'
 import {aDeLaTransparence, creerFigurine3D, creerRotation} from './figurine3d'
 import {dureeVideo, enregistrerVideo} from './video-souvenir'
@@ -153,6 +153,31 @@ const versWav = async (blob) => {
   }
 }
 
+const creerEtiquette = () => {
+  const toile = document.createElement('canvas')
+  toile.width = 256
+  toile.height = 112
+  const ctx = toile.getContext('2d')
+  ctx.fillStyle = '#FFFDF9'
+  ctx.strokeStyle = '#D9A441'
+  ctx.lineWidth = 6
+  ctx.beginPath()
+  if (ctx.roundRect) ctx.roundRect(6, 6, 244, 100, 22)
+  else ctx.rect(6, 6, 244, 100)
+  ctx.fill()
+  ctx.stroke()
+  ctx.fillStyle = '#B8232F'
+  ctx.font = '900 48px Nunito, sans-serif'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(t.etiquette25, 128, 58)
+  const texture = new THREE.CanvasTexture(toile)
+  if (THREE.SRGBColorSpace) texture.colorSpace = THREE.SRGBColorSpace
+  const etiquette = new THREE.Sprite(new THREE.SpriteMaterial({map: texture, toneMapped: false}))
+  etiquette.scale.set(0.3, 0.13, 1)
+  return etiquette
+}
+
 const nomFichier = (texte) => texte.normalize('NFD').replace(/\p{M}/gu, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'cadeau'
 
 export const creerCadeauRecu = ({cadeau, parent, ui, lecteur, place, onOuverture}) => {
@@ -162,6 +187,12 @@ export const creerCadeauRecu = ({cadeau, parent, ui, lecteur, place, onOuverture
   groupe.rotation.y = place.angle + place.rotation
   parent.add(groupe)
   const eclat = creerEclat(groupe, hauteur, s)
+
+  const etiquette = creerEtiquette()
+  etiquette.position.y = hauteur + 0.16
+  etiquette.material.rotation = -0.1
+  etiquette.visible = false
+  groupe.add(etiquette)
 
   const pivot = new THREE.Group()
   pivot.position.y = hauteur + 0.25
@@ -346,11 +377,19 @@ export const creerCadeauRecu = ({cadeau, parent, ui, lecteur, place, onOuverture
   const ouvrir = async () => {
     if (enCours || affiche) return
     if (cadeau.lectures_restantes <= 0) return ui.toast(t.souvenir(cadeau.expediteur))
+    if (!ouvert && enAttente(cadeau)) return ui.toast(t.patience(cadeau.expediteur, joursAvant(cadeau.ouvrir_le)))
     onOuverture()
     enCours = true
     if (!ouvert) debutOuverture = performance.now() / 1000
     const reponse = await appeler('lire-cadeau', {id: cadeau.id, appareil: cleAppareil()}).catch(() => null)
     enCours = false
+    if (reponse?.statut === 425) {
+      debutOuverture = null
+      if (!ouvert) poserCouvercle(0)
+      cadeau.ouvrir_le = reponse.donnees.ouvrir_le
+      enregistrer({id: cadeau.id, ouvrir_le: cadeau.ouvrir_le})
+      return ui.toast(t.patience(cadeau.expediteur, joursAvant(cadeau.ouvrir_le)))
+    }
     ouvert = true
     cadeau.ouvert = true
     if (reponse?.statut === 410) {
@@ -370,7 +409,10 @@ export const creerCadeauRecu = ({cadeau, parent, ui, lecteur, place, onOuverture
       poserCouvercle(p)
       if (p === 1) debutOuverture = null
     }
-    eclat(temps, affiche ? 1 : (!ouvert && cadeau.lectures_restantes > 0 ? 0.35 : 0))
+    const attente = !ouvert && enAttente(cadeau)
+    etiquette.visible = attente
+    if (attente) etiquette.position.y = hauteur + 0.16 + Math.sin(temps * 2) * 0.015
+    eclat(temps, affiche ? 1 : (!ouvert && cadeau.lectures_restantes > 0 ? (attente ? 0.15 : 0.35) : 0))
     if (pivot.visible) {
       if (debutApparition !== null) {
         const q = Math.min(1, (temps - debutApparition) / 0.5)

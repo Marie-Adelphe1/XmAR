@@ -128,13 +128,15 @@ export const creerInterfaceCadeaux = () => {
   const ouvrirListe = (cadeaux, onVoir) => {
     const ligne = (c, action) => `<div class="ic-ligne">${ICONES.plein(c.couleur)}<div><b>${t.de(echapper(c.expediteur))}</b><small>${t.recuLe(dateCourte(c.recu_le))}</small></div>${action}</div>`
     const aOuvrir = cadeaux.filter((c) => c.aOuvrir)
-    const ouverts = cadeaux.filter((c) => !c.aOuvrir)
+    const le25 = cadeaux.filter((c) => !c.aOuvrir && c.enAttente)
+    const ouverts = cadeaux.filter((c) => !c.aOuvrir && !c.enAttente)
     const etat = (c) => (c.lectures_restantes > 0 ? t.lecturesRestantes(c.lectures_restantes) : t.souvenirCourt)
     const voile = creer('<div class="ic-voile"></div>')
     const feuille = creer(`<div class="ic-feuille" role="dialog">
       <div class="entete"><div><p>${t.mesCadeaux}</p><span>${t.recusSousSapin(cadeaux.length)}</span></div><button type="button" class="fermer" aria-label="${t.fermer}">×</button></div>
       <div class="corps">
         ${aOuvrir.length ? `<h2>${t.aOuvrirTitre(aOuvrir.length)}</h2>${aOuvrir.map((c) => ligne(c, `<button type="button" data-voir="${c.id}">${t.voir}</button>`)).join('')}` : ''}
+        ${le25.length ? `<h2>${t.le25Titre(le25.length)}</h2>${le25.map((c) => ligne(c, `<button type="button" data-voir="${c.id}">${t.etiquette25}</button>`)).join('')}` : ''}
         ${ouverts.length ? `<h2>${t.dejaOuvertsTitre(ouverts.length)}</h2>${ouverts.map((c) => ligne(c, `<em>${etat(c)}</em>`)).join('')}` : ''}
       </div></div>`)
     const fermer = () => { voile.remove(); feuille.remove(); feuilleOuverte = null }

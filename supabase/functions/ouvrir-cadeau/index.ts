@@ -14,13 +14,14 @@ Deno.serve(async (req) => {
 
   const db = base()
   const {data: cadeau} = await db.from('cadeaux')
-    .select('id, etat, code_hash, essais_rates, bloque_jusqua, appareil_hash, expediteur, couleur, reclame_le, lectures_restantes, contenu_efface')
+    .select('id, etat, code_hash, essais_rates, bloque_jusqua, appareil_hash, expediteur, couleur, reclame_le, lectures_restantes, contenu_efface, ouvrir_le')
     .eq('id', corps.id).maybeSingle()
   if (!cadeau || cadeau.etat === 'brouillon') return repondre(req, 404, {erreur: 'introuvable'})
 
   const resume = (c: typeof cadeau) => ({
     id: c.id, expediteur: c.expediteur, couleur: c.couleur, recu_le: c.reclame_le,
     lectures_restantes: c.contenu_efface ? 0 : c.lectures_restantes,
+    ouvrir_le: c.ouvrir_le,
   })
 
   if (cadeau.appareil_hash) {
@@ -45,7 +46,7 @@ Deno.serve(async (req) => {
   const {data: reclame} = await db.from('cadeaux')
     .update({etat: 'reclame', appareil_hash: appareil, couleur, reclame_le: new Date().toISOString(), essais_rates: 0, bloque_jusqua: null})
     .eq('id', cadeau.id).is('appareil_hash', null)
-    .select('id, expediteur, couleur, reclame_le, lectures_restantes, contenu_efface').maybeSingle()
+    .select('id, expediteur, couleur, reclame_le, lectures_restantes, contenu_efface, ouvrir_le').maybeSingle()
   if (!reclame) return repondre(req, 409, {erreur: 'deja_ouvert'})
   return repondre(req, 200, resume(reclame as typeof cadeau))
 })

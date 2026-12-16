@@ -34,7 +34,8 @@ create table public.cadeaux (
   reclame_le timestamptz,
   lectures_restantes int not null default 3 check (lectures_restantes between 0 and 3),
   a_effacer_apres timestamptz,
-  contenu_efface boolean not null default false
+  contenu_efface boolean not null default false,
+  ouvrir_le timestamptz
 );
 alter table public.cadeaux enable row level security;
 grant select, insert, update, delete on public.cadeaux to service_role;

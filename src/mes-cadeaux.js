@@ -34,7 +34,11 @@ export const enregistrer = (cadeau) => {
   ecrireListe(liste)
 }
 
-export const aOuvrir = (cadeau) => !cadeau.ouvert && cadeau.lectures_restantes > 0
+export const enAttente = (cadeau) => Boolean(cadeau.ouvrir_le) && new Date(cadeau.ouvrir_le) > new Date()
+
+export const joursAvant = (date) => Math.max(1, Math.ceil((new Date(date) - new Date()) / 86_400_000))
+
+export const aOuvrir = (cadeau) => !cadeau.ouvert && cadeau.lectures_restantes > 0 && !enAttente(cadeau)
 
 export const nouveau = {
   lire: () => { try { return localStorage.getItem(CLE_NOUVEAU) } catch (e) { return null } },

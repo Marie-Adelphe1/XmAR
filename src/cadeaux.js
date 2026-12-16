@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import {creerInterfaceAma} from './ama'
 import {creerInterfaceCadeaux} from './interface-cadeaux'
 import {creerCadeauRecu} from './cadeau-recu'
-import {aOuvrir, lireListe, nouveau, synchroniser} from './mes-cadeaux'
+import {aOuvrir, enAttente, lireListe, nouveau, synchroniser} from './mes-cadeaux'
 import {angleVers, creerEclat, creerModele, rebond, versEcran} from './modele-cadeau'
 import {chargerImage, creerFigurine3D, creerRotation} from './figurine3d'
 import {t} from './textes'
@@ -258,13 +258,15 @@ export const creerCadeaux = (parent) => {
 
   const ama = creerCadeauAma(parent, lireOuverts().includes('ama'), () => fermerTout('ama'))
 
+  const devant = (c) => aOuvrir(c) || (!c.ouvert && enAttente(c))
+
   const construire = (liste) => {
     recus.forEach((r) => {
       r.fermer()
       parent.remove(r.groupe)
     })
     const tries = [...liste]
-      .sort((a, b) => (aOuvrir(b) - aOuvrir(a)) || String(b.recu_le).localeCompare(String(a.recu_le)))
+      .sort((a, b) => (devant(b) - devant(a)) || String(b.recu_le).localeCompare(String(a.recu_le)))
       .slice(0, MAX_SOUS_LE_SAPIN)
     const emplacements = places(tries.length)
     recus = tries.map((cadeau, i) => {
@@ -288,7 +290,7 @@ export const creerCadeaux = (parent) => {
   }
 
   const ouvrirListe = () => {
-    const liste = lireListe().map((c) => ({...c, aOuvrir: aOuvrir(c)}))
+    const liste = lireListe().map((c) => ({...c, aOuvrir: aOuvrir(c), enAttente: !c.ouvert && enAttente(c)}))
     ui.liste(liste, (id) => {
       cible = id
       fermerTout()
