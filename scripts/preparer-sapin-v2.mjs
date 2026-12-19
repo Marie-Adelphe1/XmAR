@@ -7,6 +7,7 @@ import sharp from 'sharp';
 const SOURCE = 'sources/sapin2/scene.gltf';
 const SORTIE = 'public/models/sapin-v2.glb';
 const HAUTEUR = 3.332;
+const ELARGIR = 1.2;
 
 const GROUPES = {
   stand: 'Pied',
@@ -75,7 +76,7 @@ for (const mesh of racine.listMeshes()) {
   for (const noeud of mesh.listParents()) if (noeud.propertyType === 'Node') noeud.setName(nom);
   if (nom === 'Lights' || nom === 'Fil') {
     for (const prim of mesh.listPrimitives()) {
-      simplifyPrimitive(prim, { simplifier: MeshoptSimplifier, ratio: 0.5, error: 0.002 });
+      simplifyPrimitive(prim, { simplifier: MeshoptSimplifier, ratio: nom === 'Lights' ? 0.25 : 0.5, error: 0.004 });
     }
   }
 }
@@ -108,7 +109,9 @@ for (const noeud of racine.listNodes()) {
     }
   }
 }
-sapin.setScale(Array(3).fill(HAUTEUR / (haut - bas)));
+const echelle = HAUTEUR / (haut - bas);
+sapin.setScale([echelle * ELARGIR, echelle, echelle * ELARGIR]);
+sapin.setRotation([0, Math.SQRT1_2, 0, Math.SQRT1_2]);
 
 await doc.transform(
   textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [1024, 1024], quality: 85 }),

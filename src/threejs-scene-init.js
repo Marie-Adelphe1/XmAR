@@ -8,12 +8,13 @@ const TAILLE_DEPART = 1.6
 const TAILLE_MIN = 0.5
 const TAILLE_MAX = 2.4
 const HAUTEUR_TELEPHONE = 1.5
-const FICHIER_SAPIN = new URLSearchParams(window.location.search).get('sapin') === '2'
-  ? './models/sapin-v2.glb'
-  : './models/sapin.glb'
+const PARAMETRES = new URLSearchParams(window.location.search)
+const SAPIN_V2 = PARAMETRES.get('sapin') === '2'
+const FICHIER_SAPIN = SAPIN_V2 ? './models/sapin-v2.glb' : './models/sapin.glb'
+const IMAGES_PAR_OMBRE = 6
 const DISTANCE_MAX = 4
 const DUREE_CONSEILS = 6
-const DEBUG = false
+const DEBUG = PARAMETRES.get('debug') === '1'
 
 const COULEUR_ATTENTE = 0xD9A441
 const COULEUR_OK = 0x5DBB63
@@ -36,6 +37,10 @@ export const initScenePipelineModule = () => {
   let bulleChoix = null
   let panneauTaille = null
   let zoneDebug = null
+  let moteurRendu = null
+  let compteImages = 0
+  let debutMesure = 0
+  let imagesParSeconde = 0
   let mode = MODE_POSE
   let viseeValide = false
   let suiviOk = true
@@ -173,6 +178,8 @@ export const initScenePipelineModule = () => {
   const initXrScene = ({scene, camera, renderer}) => {
     renderer.shadowMap.enabled = true
     renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    if (SAPIN_V2) renderer.shadowMap.autoUpdate = false
+    moteurRendu = renderer
     renderer.toneMapping = THREE.ACESFilmicToneMapping
     renderer.toneMappingExposure = 1.1
     const pmrem = new THREE.PMREMGenerator(renderer)
@@ -391,10 +398,17 @@ export const initScenePipelineModule = () => {
         materiauLumieres.emissiveIntensity = 0.9 + Math.sin(t * 2.3) * 0.3 + Math.sin(t * 5.1) * 0.2
       }
       animerEtincelles(t)
+      compteImages++
+      if (SAPIN_V2 && moteurRendu && compteImages % IMAGES_PAR_OMBRE === 0) moteurRendu.shadowMap.needsUpdate = true
+      if (t - debutMesure >= 1) {
+        imagesParSeconde = Math.round(compteImages / (t - debutMesure))
+        compteImages = 0
+        debutMesure = t
+      }
       if (cadeaux) cadeaux.animer(t, camera)
 
       if (zoneDebug) {
-        zoneDebug.textContent = `échelle: ${window.XMAR_ECHELLE} | mode: ${mode} | suivi: ${etatSuivi || 'NORMAL'} ${raisonSuivi} | sol: ${visee.type} | ${visee.distance.toFixed(1)} m`
+        zoneDebug.textContent = `${imagesParSeconde} img/s | sapin: ${SAPIN_V2 ? 'v2' : 'v1'} | échelle: ${window.XMAR_ECHELLE} | mode: ${mode} | suivi: ${etatSuivi || 'NORMAL'} ${raisonSuivi} | sol: ${visee.type} | ${visee.distance.toFixed(1)} m`
       }
     },
 
