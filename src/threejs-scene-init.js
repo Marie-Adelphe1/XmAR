@@ -8,6 +8,9 @@ const TAILLE_DEPART = 1.6
 const TAILLE_MIN = 0.5
 const TAILLE_MAX = 2.4
 const HAUTEUR_TELEPHONE = 1.5
+const FICHIER_SAPIN = new URLSearchParams(window.location.search).get('sapin') === '2'
+  ? './models/sapin-v2.glb'
+  : './models/sapin.glb'
 const DISTANCE_MAX = 4
 const DUREE_CONSEILS = 6
 const DEBUG = false
@@ -202,7 +205,7 @@ export const initScenePipelineModule = () => {
     ensemble = new THREE.Group()
     ensemble.visible = false
     scene.add(ensemble)
-    new GLTFLoader().load('./models/sapin.glb', (gltf) => {
+    new GLTFLoader().load(FICHIER_SAPIN, (gltf) => {
       modeleSapin = gltf.scene
       modeleSapin.traverse((objet) => {
         if (!objet.isMesh) return
