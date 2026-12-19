@@ -63,9 +63,9 @@ feuillage.setBaseColorFactor([0.62, 0.72, 0.56, 1]);
 const lumieres = racine.listMaterials().find((m) => m.getName() === 'Lights');
 lumieres.setBaseColorTexture(lumieres.getEmissiveTexture());
 
-for (const m of racine.listMaterials()) {
-  if (m.getName() !== 'Star') m.setEmissiveTexture(null).setEmissiveFactor([0, 0, 0]);
-}
+for (const m of racine.listMaterials()) m.setEmissiveTexture(null).setEmissiveFactor([0, 0, 0]);
+
+racine.listMaterials().find((m) => m.getName() === 'Star').setBaseColorFactor([0.95, 0.58, 0.1, 1]);
 
 await doc.transform(prune(), flatten(), join({ keepNamed: false }), weld(), prune());
 

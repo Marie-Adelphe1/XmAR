@@ -11,7 +11,6 @@ const HAUTEUR_TELEPHONE = 1.5
 const PARAMETRES = new URLSearchParams(window.location.search)
 const SAPIN_V2 = PARAMETRES.get('sapin') === '2'
 const FICHIER_SAPIN = SAPIN_V2 ? './models/sapin-v2.glb' : './models/sapin.glb'
-const IMAGES_PAR_OMBRE = 6
 const DISTANCE_MAX = 4
 const DUREE_CONSEILS = 6
 const DEBUG = PARAMETRES.get('debug') === '1'
@@ -122,8 +121,13 @@ export const initScenePipelineModule = () => {
     if (consigne.textContent !== texte) consigne.textContent = texte
   }
 
+  const mettreOmbreAJour = () => {
+    if (moteurRendu) moteurRendu.shadowMap.needsUpdate = true
+  }
+
   const changerTaille = (taille) => {
     if (ensemble) ensemble.scale.setScalar(taille / HAUTEUR_MODELE)
+    mettreOmbreAJour()
   }
 
   const creerTextureEtincelle = () => {
@@ -219,6 +223,12 @@ export const initScenePipelineModule = () => {
         objet.castShadow = true
         const nom = `${objet.name} ${objet.parent ? objet.parent.name : ''}`.toLowerCase()
         const m = objet.material.clone()
+        if (SAPIN_V2 && nom.includes('tree')) {
+          objet.material = new THREE.MeshLambertMaterial({
+            map: m.map, color: m.color.clone().multiplyScalar(0.72), alphaTest: m.alphaTest, side: THREE.DoubleSide,
+          })
+          return
+        }
         if (nom.includes('lights')) {
           m.emissive = new THREE.Color(0xffffff)
           m.emissiveMap = m.map
@@ -292,6 +302,7 @@ export const initScenePipelineModule = () => {
     soleil.target.position.copy(ensemble.position)
     panneauTaille.style.display = 'block'
     mode = MODE_POSE_FAITE
+    mettreOmbreAJour()
   }
 
   const viserDuDoigt = (event, camera) => {
@@ -399,11 +410,11 @@ export const initScenePipelineModule = () => {
       }
       animerEtincelles(t)
       compteImages++
-      if (SAPIN_V2 && moteurRendu && compteImages % IMAGES_PAR_OMBRE === 0) moteurRendu.shadowMap.needsUpdate = true
       if (t - debutMesure >= 1) {
         imagesParSeconde = Math.round(compteImages / (t - debutMesure))
         compteImages = 0
         debutMesure = t
+        mettreOmbreAJour()
       }
       if (cadeaux) cadeaux.animer(t, camera)
 
