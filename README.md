@@ -11,7 +11,7 @@ Le projet est volontairement éphémère, comme la magie de Noël : chaque cadea
 ## Ce que fait l'application
 
 - **Réalité augmentée dans le navigateur** : suivi de l'espace (SLAM) avec le moteur open source 8th Wall, y compris sur les téléphones sans ARCore et sur iPhone.
-- **Un sapin réglable** : posé au sol, redimensionnable, déplaçable, avec guirlandes animées, étincelles et ombre douce.
+- **Un sapin réglable** : posé au sol, redimensionnable, déplaçable, avec étincelles animées et ombre douce.
 - **Le cadeau d'Ama** : une figurine animée, une voix sous-titrée, puis les actions (offrir, laisser un avis, en savoir plus).
 - **Offrir** : enregistrement de la voix dans le navigateur, photos prises sur le moment ou choisies dans la galerie, compression côté téléphone, message prêt à partager.
 - **Figurines 3D** : détourage des photos directement dans le téléphone de l'expéditeur, puis figurine bombée avec tranche, dos signé et rotation au doigt.
@@ -76,7 +76,8 @@ La clé secrète de Supabase n'apparaît jamais dans ce dépôt : les fonctions 
 
 - Moteur de réalité augmentée : 8th Wall XR Engine, © 2026 Niantic Spatial, Inc., utilisé sous la [XR Engine License Agreement](https://github.com/8thwall/engine/blob/main/LICENSE), fourni sans garantie.
 - Base du projet, XRExtras et landing page : [8th Wall](https://8thwall.org), licence MIT.
-- Sapin : « Stylized Christmas Tree » par WillowBoxArt, licence CC BY 4.0, modifié.
+- Sapin : « 2.5k Followers Christmas Special » par [Mateusz Woliński](https://sketchfab.com/jeandiz), licence [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/), modifié.
+- Ancien sapin (version de secours) : « Stylized Christmas Tree » par WillowBoxArt, licence CC BY 4.0, modifié.
 - Musique : « We Wish You a Merry Christmas » par abydos_music, Pixabay Content License.
 - Voix : synthèse Piper, voix « siwis », licence CC BY 4.0.
 - Détourage : modèle U²-Net (u2netp), Xuebin Qin et al., licence Apache 2.0.

@@ -13,7 +13,6 @@ const GROUPES = {
   stand: 'Pied',
   star: 'Star',
   bulbs: 'Ornaments',
-  lights: 'Lights',
   'Plane.002': 'Tree',
 };
 
@@ -49,8 +48,7 @@ for (const noeud of racine.listNodes()) {
   for (const prim of mesh.listPrimitives()) {
     const materiau = prim.getMaterial();
     let nom = GROUPES[groupe];
-    if (groupe === 'lights' && materiau.getName() !== 'decorations') nom = 'Fil';
-    if (groupe === 'Plane.002' && materiau.getName() === 'pie.002') nom = 'Tapis';
+    if (groupe === 'Plane.002' && materiau.getName() === 'pie.002') nom = 'Tronc';
     prim.setMaterial(materiauPour(materiau, nom));
   }
 }
@@ -58,10 +56,6 @@ for (const noeud of racine.listNodes()) {
 const feuillage = racine.listMaterials().find((m) => m.getName() === 'Tree');
 feuillage.setAlphaMode('MASK').setAlphaCutoff(0.5).setDoubleSided(true);
 
-feuillage.setBaseColorFactor([0.62, 0.72, 0.56, 1]);
-
-const lumieres = racine.listMaterials().find((m) => m.getName() === 'Lights');
-lumieres.setBaseColorTexture(lumieres.getEmissiveTexture());
 
 for (const m of racine.listMaterials()) m.setEmissiveTexture(null).setEmissiveFactor([0, 0, 0]);
 
@@ -74,9 +68,9 @@ for (const mesh of racine.listMeshes()) {
   const nom = mesh.listPrimitives()[0].getMaterial().getName();
   mesh.setName(nom);
   for (const noeud of mesh.listParents()) if (noeud.propertyType === 'Node') noeud.setName(nom);
-  if (nom === 'Lights' || nom === 'Fil') {
+  if (nom === 'Ornaments') {
     for (const prim of mesh.listPrimitives()) {
-      simplifyPrimitive(prim, { simplifier: MeshoptSimplifier, ratio: nom === 'Lights' ? 0.25 : 0.5, error: 0.004 });
+      simplifyPrimitive(prim, { simplifier: MeshoptSimplifier, ratio: 0.5, error: 0.002 });
     }
   }
 }

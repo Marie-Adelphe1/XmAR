@@ -12,9 +12,19 @@ XmAR est construit à partir de l'exemple « three.js World Effects » de 8th Wa
 (https://github.com/8thwall/threejs-world-effects-example) et utilise @8thwall/xrextras
 et @8thwall/landing-page, sous licence MIT.
 
-Sapin : « Stylized Christmas Tree & Decorations » par WillowBoxArt
+Sapin
+Ce sapin est basé sur « 2.5k Followers Christmas Special »
+(https://sketchfab.com/3d-models/25k-followers-christmas-special-1fd1cdc4c2d94ecfa8d80a25f1818e8c)
+par Mateusz Woliński (https://sketchfab.com/jeandiz), sous licence CC BY 4.0
+(http://creativecommons.org/licenses/by/4.0/).
+Modifications pour XmAR : cadeaux et guirlande retirés, sapin élargi et réorienté,
+boules allégées, couleurs du feuillage et de l'étoile ajustées, textures réduites.
+Fichier : public/models/sapin-v2.glb, préparé avec scripts/preparer-sapin-v2.mjs.
+
+Ancien sapin (version de secours, accessible avec ?sapin=1)
+« Stylized Christmas Tree & Decorations » par WillowBoxArt
 (https://sketchfab.com/3d-models/stylized-christmas-tree-decorations-8d2e3a21509245db877d8da8de555b2c),
-sous licence CC BY 4.0. Modèle allégé et recoloré pour XmAR.
+sous licence CC BY 4.0. Modèle allégé et recoloré pour XmAR. Fichier : public/models/sapin.glb.
 
 Musique
 « We Wish You a Merry Christmas », par abydos_music (Pixabay, piste n° 196020)

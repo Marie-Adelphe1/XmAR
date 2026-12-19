@@ -9,7 +9,7 @@ const TAILLE_MIN = 0.5
 const TAILLE_MAX = 2.4
 const HAUTEUR_TELEPHONE = 1.5
 const PARAMETRES = new URLSearchParams(window.location.search)
-const SAPIN_V2 = PARAMETRES.get('sapin') === '2'
+const SAPIN_V2 = PARAMETRES.get('sapin') !== '1'
 const FICHIER_SAPIN = SAPIN_V2 ? './models/sapin-v2.glb' : './models/sapin.glb'
 const DISTANCE_MAX = 4
 const DUREE_CONSEILS = 6
