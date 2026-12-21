@@ -39,7 +39,11 @@ const STYLES = `
 .of-enregistrer{margin-top:10px;width:100%;min-height:52px;border:2px dashed #D9B8A8;border-radius:14px;background:#FFFDF9;color:#521119;font-family:inherit;font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px}
 .of-enregistrer i{width:26px;height:26px;border-radius:50%;background:#B8232F;display:block}
 .of-etat{margin:10px 0 0;display:flex;justify-content:space-between;font-size:13px;font-weight:800}
-.of-photos{display:flex;gap:12px;margin-top:12px}
+.of-photos{display:flex;gap:12px;margin-top:12px;align-items:flex-start}
+.of-photo{display:flex;flex-direction:column;gap:8px;width:104px}
+.of-forme{display:flex;gap:2px;padding:2px;border-radius:999px;background:#F6EBDD}
+.of-forme button{flex:1;min-height:40px;border:none;border-radius:999px;background:transparent;color:#521119;font-family:inherit;font-size:12px;font-weight:900;padding:0}
+.of-forme button[aria-pressed=true]{background:#521119;color:#F6EBDD}
 .of-vignette{position:relative;width:104px;height:120px;border-radius:14px;background:#F6EBDD center/cover no-repeat}
 .of-vignette span{position:absolute;left:6px;bottom:6px;background:rgba(82,17,25,.85);color:#F6EBDD;font-size:10px;font-weight:800;padding:3px 7px;border-radius:999px}
 .of-vignette.encours{background-size:contain;opacity:.6}
@@ -143,11 +147,18 @@ export const ouvrirOffrir = () => {
   const fermer = () => {
     arreterEnregistrement(true)
     if (etat.voixUrl) URL.revokeObjectURL(etat.voixUrl)
-    etat.photos.forEach((p) => URL.revokeObjectURL(p.url))
+    etat.photos.forEach(liberer)
     voile.remove()
     feuille.remove()
     musique(false)
   }
+
+  const liberer = (p) => {
+    URL.revokeObjectURL(p.url)
+    if (p.versions) Object.values(p.versions).forEach((v) => URL.revokeObjectURL(v.url))
+  }
+
+  const vignette = (p, i) => `<div class="of-photo"><div class="of-vignette ${p.etat}" style="background-image:url(${p.url})"><span>${p.etat === 'encours' ? t.offrirFigurineEnCours : p.etat === 'figurine' ? t.offrirFigurine : t.offrirPolaroid}</span><button type="button" data-retirer="${i}" aria-label="${t.retirer}">×</button></div>${p.versions ? `<div class="of-forme" role="group" aria-label="${t.offrirForme}"><button type="button" data-forme="figurine" data-photo="${i}" aria-pressed="${p.etat === 'figurine'}">${t.offrirFigurine}</button><button type="button" data-forme="polaroid" data-photo="${i}" aria-pressed="${p.etat === 'polaroid'}">${t.offrirFormePhoto}</button></div>` : ''}</div>`
 
   const entete = (titre) => `<div class="of-entete"><p>${titre}</p><button type="button" class="of-fermer" aria-label="${t.fermer}">×</button></div>`
   const brancherFermer = () => feuille.querySelector('.of-fermer').addEventListener('click', fermer)
@@ -174,7 +185,7 @@ export const ouvrirOffrir = () => {
         <div class="of-carte" data-zone="voix"></div>
         <div class="of-carte">
           <h3>${ICONES.photo}${t.offrirPhotos} <em>${t.offrirPhotosAide}</em></h3>
-          <div class="of-photos">${etat.photos.map((p, i) => `<div class="of-vignette ${p.etat}" style="background-image:url(${p.url})"><span>${p.etat === 'encours' ? t.offrirFigurineEnCours : p.etat === 'figurine' ? t.offrirFigurine : t.offrirPolaroid}</span><button type="button" data-retirer="${i}" aria-label="${t.retirer}">×</button></div>`).join('')}
+          <div class="of-photos">${etat.photos.map(vignette).join('')}
             ${etat.photos.length < PHOTOS_MAX ? `<button type="button" class="of-ajouter" data-action="photo"><b>+</b>${t.ajouter}</button>` : ''}</div>
           <p class="of-astuce">${t.offrirPhotosAstuce}</p>
           <input type="file" accept="image/*" capture="environment" data-source="camera" hidden>
@@ -236,9 +247,12 @@ export const ouvrirOffrir = () => {
       try { decoupe = await detourer(photo.blob) } catch (e) {}
       if (!etat.photos.includes(photo)) return
       if (decoupe) {
-        URL.revokeObjectURL(photo.url)
+        photo.versions = {
+          polaroid: {blob: photo.blob, url: photo.url},
+          figurine: {blob: decoupe, url: URL.createObjectURL(decoupe)},
+        }
         photo.blob = decoupe
-        photo.url = URL.createObjectURL(decoupe)
+        photo.url = photo.versions.figurine.url
         photo.etat = 'figurine'
       } else {
         photo.etat = 'polaroid'
@@ -247,8 +261,22 @@ export const ouvrirOffrir = () => {
     }))
     feuille.querySelectorAll('[data-retirer]').forEach((bouton) => bouton.addEventListener('click', () => {
       const [photo] = etat.photos.splice(Number(bouton.dataset.retirer), 1)
-      URL.revokeObjectURL(photo.url)
+      liberer(photo)
       dessinerComposer()
+    }))
+    feuille.querySelectorAll('[data-forme]').forEach((bouton) => bouton.addEventListener('click', () => {
+      const photo = etat.photos[Number(bouton.dataset.photo)]
+      const forme = bouton.dataset.forme
+      if (!photo?.versions || photo.etat === forme) return
+      photo.etat = forme
+      photo.blob = photo.versions[forme].blob
+      photo.url = photo.versions[forme].url
+      const bloc = bouton.closest('.of-photo')
+      const apercu = bloc.querySelector('.of-vignette')
+      apercu.className = `of-vignette ${forme}`
+      apercu.style.backgroundImage = `url(${photo.url})`
+      apercu.querySelector('span').textContent = forme === 'figurine' ? t.offrirFigurine : t.offrirPolaroid
+      bloc.querySelectorAll('[data-forme]').forEach((b) => b.setAttribute('aria-pressed', String(b === bouton)))
     }))
     feuille.querySelector('[data-action=emballer]').addEventListener('click', emballer)
     feuille.querySelectorAll('[data-noel]').forEach((bouton) => bouton.addEventListener('click', () => {
