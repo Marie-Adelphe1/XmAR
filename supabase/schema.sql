@@ -56,3 +56,20 @@ values ('cadeaux', 'cadeaux', false, 5242880,
 --       'x-cle-nettoyage', (select decrypted_secret from vault.decrypted_secrets where name = 'nettoyage_cle')),
 --     body := '{}'::jsonb);
 -- $$);
+
+create or replace function public.compter_essai(p_id uuid, p_max int, p_minutes int)
+returns table (essais int, bloque timestamptz)
+language sql
+security definer
+set search_path = public
+as $$
+  update public.cadeaux c
+  set essais_rates = case when c.essais_rates + 1 >= p_max then 0 else c.essais_rates + 1 end,
+      bloque_jusqua = case when c.essais_rates + 1 >= p_max then now() + make_interval(mins => p_minutes) else null end
+  where c.id = p_id
+    and c.appareil_hash is null
+    and (c.bloque_jusqua is null or c.bloque_jusqua <= now())
+  returning c.essais_rates, c.bloque_jusqua;
+$$;
+revoke all on function public.compter_essai(uuid, int, int) from public, anon, authenticated;
+grant execute on function public.compter_essai(uuid, int, int) to service_role;

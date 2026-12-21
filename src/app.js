@@ -2,6 +2,7 @@ import {initScenePipelineModule} from './threejs-scene-init'
 import {lancerAccueil} from './accueil'
 import {accueillirCadeau} from './recevoir'
 import {afficherOrdinateur, estOrdinateur} from './ordinateur'
+import {surveillerChargement} from './garde-chargement'
 import * as THREE from 'three'
 
 window.THREE = THREE
@@ -20,8 +21,11 @@ musique.loop = true
 musique.volume = 0.25
 window.XMAR_MUSIQUE = musique
 
+let garde = null
+
 const demarrerXR = () => {
   XR8.addCameraPipelineModules([
+    garde.module(),
     XR8.GlTextureRenderer.pipelineModule(),
     XR8.Threejs.pipelineModule(),
     XR8.XrController.pipelineModule(),
@@ -42,6 +46,7 @@ const demarrer = async () => {
   if (estOrdinateur()) return afficherOrdinateur(idValide ? cadeauRecu : null)
   if (idValide) await accueillirCadeau(cadeauRecu)
   await lancerAccueil({musique, sauterAccueil: false})
+  garde = surveillerChargement()
   if (window.XR8) demarrerXR()
   else window.addEventListener('xrloaded', demarrerXR)
 }

@@ -29,18 +29,17 @@ Deno.serve(async (req) => {
     return repondre(req, 409, {erreur: 'deja_ouvert'})
   }
 
-  if (cadeau.bloque_jusqua && new Date(cadeau.bloque_jusqua) > new Date()) {
-    return repondre(req, 429, {erreur: 'bloque', jusqua: cadeau.bloque_jusqua})
+  const {data: essais, error: erreurEssai} = await db.rpc('compter_essai', {p_id: cadeau.id, p_max: ESSAIS, p_minutes: BLOCAGE_MINUTES})
+  if (erreurEssai) {
+    console.error('essai', erreurEssai)
+    return repondre(req, 500, {erreur: 'essai'})
   }
+  const essai = Array.isArray(essais) ? essais[0] : essais
+  if (!essai) return repondre(req, 429, {erreur: 'bloque', jusqua: cadeau.bloque_jusqua})
 
   if (!egal(cadeau.code_hash, await empreinte(`${cadeau.id}:${code}`))) {
-    const essais = cadeau.essais_rates + 1
-    const bloque = essais >= ESSAIS
-    await db.from('cadeaux').update({
-      essais_rates: bloque ? 0 : essais,
-      bloque_jusqua: bloque ? new Date(Date.now() + BLOCAGE_MINUTES * 60_000).toISOString() : null,
-    }).eq('id', cadeau.id)
-    return repondre(req, 401, {erreur: bloque ? 'bloque' : 'code', essais_restants: bloque ? 0 : ESSAIS - essais})
+    const bloque = !!essai.bloque
+    return repondre(req, 401, {erreur: bloque ? 'bloque' : 'code', essais_restants: bloque ? 0 : ESSAIS - essai.essais})
   }
 
   const {data: reclame} = await db.from('cadeaux')

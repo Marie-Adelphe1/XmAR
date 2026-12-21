@@ -174,6 +174,12 @@ const TEXTES = {
     credits: 'Crédits',
     creditsTexte: 'Sapin : « 2.5k Followers Christmas Special » par Mateusz Woliński (Sketchfab, CC BY 4.0), modifié · Musique : « We Wish You a Merry Christmas » par abydos_music (Pixabay) · Voix : synthèse Piper, voix « siwis » (CC BY 4.0) · Détourage : U²-Net (Apache 2.0) · Réalité augmentée : 8th Wall XR Engine © 2026 Niantic Spatial, Inc., utilisé sous la licence XR Engine License Agreement (github.com/8thwall/engine), fourni sans garantie.',
     copyright: '© Noël 2026 · Marie-Adelphe A.',
+    chargementTitre: 'Le chargement prend du temps',
+    chargementTexte: "Votre cadeau est bien enregistré, rien n'est perdu. XmAR est peut-être déjà ouvert dans un autre onglet, ou la connexion est lente.",
+    chargementConseil1: 'Fermez les autres onglets <b>XmAR</b>',
+    chargementConseil2: 'Vérifiez que la <b>caméra</b> est autorisée',
+    chargementRelancer: 'Relancer',
+    chargementPatienter: 'Patienter encore',
   },
   en: {
     toucherCadeau: 'Your tree is ready. Tap a gift to open it, or the tree to move it.',
@@ -350,6 +356,12 @@ const TEXTES = {
     credits: 'Credits',
     creditsTexte: 'Tree: “2.5k Followers Christmas Special” by Mateusz Woliński (Sketchfab, CC BY 4.0), modified · Music: “We Wish You a Merry Christmas” by abydos_music (Pixabay) · Voice: Piper speech synthesis, “siwis” voice (CC BY 4.0) · Cut-out: U²-Net (Apache 2.0) · Augmented reality: 8th Wall XR Engine © 2026 Niantic Spatial, Inc., used under the XR Engine License Agreement (github.com/8thwall/engine), provided without warranty.',
     copyright: '© Christmas 2026 · Marie-Adelphe A.',
+    chargementTitre: 'Loading is taking a while',
+    chargementTexte: 'Your gift is safely saved, nothing is lost. XmAR may already be open in another tab, or the connection is slow.',
+    chargementConseil1: 'Close any other <b>XmAR</b> tabs',
+    chargementConseil2: 'Check that the <b>camera</b> is allowed',
+    chargementRelancer: 'Reload',
+    chargementPatienter: 'Keep waiting',
   },
 }
 
