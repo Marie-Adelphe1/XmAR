@@ -34,31 +34,47 @@ const creer = (html) => {
 const duree = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
 let style = null
-let graphe = null
 
-const formatVideo = () => {
-  const formats = ['video/mp4;codecs=avc1,mp4a', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
-  return formats.find((f) => window.MediaRecorder && MediaRecorder.isTypeSupported(f)) || null
-}
+const FORMATS = [
+  'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+  'video/mp4;codecs=avc1,mp4a.40.2',
+  'video/mp4;codecs="avc1,mp4a.40.2"',
+  'video/webm;codecs=vp8,opus',
+  'video/webm;codecs=vp9,opus',
+  'video/mp4',
+  'video/webm',
+]
 
-const preparerSon = (elements) => {
-  if (!graphe) {
+const formatVideo = () => FORMATS.find((f) => window.MediaRecorder && MediaRecorder.isTypeSupported(f)) || null
+
+let contexteAudio = null
+const sons = new Map()
+
+const contexte = () => {
+  if (!contexteAudio) {
     const Contexte = window.AudioContext || window.webkitAudioContext
-    const contexte = new Contexte()
-    graphe = {contexte, destination: contexte.createMediaStreamDestination(), branches: new Set()}
+    contexteAudio = new Contexte()
   }
-  for (const element of elements) {
-    if (!element || graphe.branches.has(element)) continue
-    try {
-      const source = graphe.contexte.createMediaElementSource(element)
-      source.connect(graphe.contexte.destination)
-      source.connect(graphe.destination)
-      graphe.branches.add(element)
-    } catch (e) {}
-  }
-  graphe.contexte.resume().catch(() => {})
-  return graphe.destination.stream
+  return contexteAudio
 }
+
+export const chargerSon = (url) => {
+  if (!url) return Promise.resolve(null)
+  if (!sons.has(url)) {
+    const promesse = fetch(url)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+      .then((donnees) => new Promise((ok, ko) => contexte().decodeAudioData(donnees, ok, ko)))
+      .catch(() => {
+        sons.delete(url)
+        return null
+      })
+    sons.set(url, promesse)
+  }
+  return sons.get(url)
+}
+
+const URL_MUSIQUE = './media/musique.mp3'
+export const prechargerMusique = () => chargerSon(URL_MUSIQUE)
 
 const lignes = (ctx, texte, largeur) => {
   const resultat = []
@@ -89,7 +105,9 @@ const bulleArrondie = (ctx, x, y, l, h, r) => {
 
 export const dureeVideo = (dureeVoix) => Math.ceil((Number.isFinite(dureeVoix) ? dureeVoix : 0) + SECONDES_EN_PLUS)
 
-export const enregistrerVideo = ({expediteur, texte, voix, onFin}) => {
+const DUREE_MAX = 90
+
+export const enregistrerVideo = ({expediteur, texte, voix, voixUrl, onFin}) => {
   if (!style) {
     style = document.createElement('style')
     style.textContent = STYLES
@@ -98,6 +116,9 @@ export const enregistrerVideo = ({expediteur, texte, voix, onFin}) => {
   const source = document.getElementById('camerafeed') || document.querySelector('canvas')
   const format = formatVideo()
   if (!source || !format || !source.captureStream) return false
+
+  const audio = contexte()
+  audio.resume().catch(() => {})
 
   const echelle = Math.min(1, LARGEUR_MAX / source.width)
   const composite = document.createElement('canvas')
@@ -134,60 +155,110 @@ export const enregistrerVideo = ({expediteur, texte, voix, onFin}) => {
     ctx.textAlign = 'left'
   }
 
-  const musique = window.XMAR_MUSIQUE
-  const flux = composite.captureStream(IMAGES_PAR_SECONDE)
-  const son = preparerSon([voix, musique])
-  son.getAudioTracks().forEach((piste) => flux.addTrack(piste))
-
-  const total = dureeVideo(voix?.duration)
-  const morceaux = []
-  const enregistreur = new MediaRecorder(flux, {mimeType: format, videoBitsPerSecond: 3_000_000})
-  enregistreur.addEventListener('dataavailable', (e) => { if (e.data.size) morceaux.push(e.data) })
-
   const cadre = creer('<div class="vs-cadre"></div>')
-  const barre = creer(`<div class="vs-barre"><i></i>${t.videoEnregistrement}<b><span></span></b><em style="font-style:normal">0:00 / ${duree(total)}</em></div>`)
+  const barre = creer(`<div class="vs-barre"><i></i>${t.videoEnregistrement}<b><span></span></b><em style="font-style:normal">…</em></div>`)
   const conseil = creer(`<div class="vs-conseil">${t.videoConseil}</div>`)
   document.body.append(cadre, barre, conseil)
 
-  window.XMAR_APRES_RENDU = window.XMAR_APRES_RENDU || []
-  window.XMAR_APRES_RENDU.push(dessiner)
+  const musique = window.XMAR_MUSIQUE
+  const musiqueJouait = musique && !musique.paused
 
-  if (musique) {
-    musique.muted = false
-    musique.volume = voix ? VOLUME_MUSIQUE_SOUS_VOIX : VOLUME_MUSIQUE
-    musique.play().catch(() => {})
+  const lancer = async () => {
+    const [tamponVoix, tamponMusique] = await Promise.all([chargerSon(voixUrl), prechargerMusique()])
+    await audio.resume().catch(() => {})
+
+    const sortie = audio.createMediaStreamDestination()
+    const volumeMusique = audio.createGain()
+    volumeMusique.connect(audio.destination)
+    volumeMusique.connect(sortie)
+    const lectures = []
+    const depart = audio.currentTime + 0.05
+    const dureeVoix = tamponVoix ? tamponVoix.duration : (voix && Number.isFinite(voix.duration) ? voix.duration : 0)
+
+    if (tamponMusique) {
+      if (musique) musique.pause()
+      const piste = audio.createBufferSource()
+      piste.buffer = tamponMusique
+      piste.loop = true
+      piste.connect(volumeMusique)
+      const position = musique && Number.isFinite(musique.currentTime) ? musique.currentTime % tamponMusique.duration : 0
+      piste.start(depart, position)
+      lectures.push(piste)
+    } else if (musique) {
+      musique.muted = false
+      musique.play().catch(() => {})
+    }
+    const avecVoix = !!(tamponVoix || voix)
+    volumeMusique.gain.setValueAtTime(avecVoix ? VOLUME_MUSIQUE_SOUS_VOIX : VOLUME_MUSIQUE, depart)
+    if (avecVoix && dureeVoix) volumeMusique.gain.setValueAtTime(VOLUME_MUSIQUE, depart + dureeVoix)
+
+    let voixFinie = !avecVoix
+    if (tamponVoix) {
+      const piste = audio.createBufferSource()
+      piste.buffer = tamponVoix
+      piste.connect(audio.destination)
+      piste.connect(sortie)
+      piste.onended = () => { voixFinie = true }
+      piste.start(depart)
+      lectures.push(piste)
+    } else if (voix) {
+      voix.currentTime = 0
+      voix.play().catch(() => { voixFinie = true })
+      voix.addEventListener('ended', () => { voixFinie = true }, {once: true})
+    }
+
+    const total = dureeVideo(dureeVoix)
+    const flux = composite.captureStream(IMAGES_PAR_SECONDE)
+    sortie.stream.getAudioTracks().forEach((piste) => flux.addTrack(piste))
+    const morceaux = []
+    const enregistreur = new MediaRecorder(flux, {mimeType: format, videoBitsPerSecond: 3_000_000, audioBitsPerSecond: 128_000})
+    enregistreur.addEventListener('dataavailable', (e) => { if (e.data.size) morceaux.push(e.data) })
+
+    window.XMAR_APRES_RENDU = window.XMAR_APRES_RENDU || []
+    window.XMAR_APRES_RENDU.push(dessiner)
+
+    const debut = performance.now()
+    let finVoix = null
+    enregistreur.start(500)
+    const minuteur = setInterval(() => {
+      const ecoule = (performance.now() - debut) / 1000
+      if (voixFinie && finVoix === null) finVoix = ecoule
+      const fin = Math.max(total, finVoix === null ? total : finVoix + SECONDES_EN_PLUS)
+      barre.querySelector('b span').style.width = `${Math.min(100, ecoule / fin * 100)}%`
+      barre.querySelector('em').textContent = `${duree(Math.min(ecoule, fin))} / ${duree(fin)}`
+      if ((ecoule >= fin && voixFinie) || ecoule >= DUREE_MAX) arreter()
+    }, 250)
+
+    const arreter = () => {
+      clearInterval(minuteur)
+      if (enregistreur.state !== 'inactive') enregistreur.stop()
+    }
+
+    enregistreur.addEventListener('stop', () => {
+      window.XMAR_APRES_RENDU = window.XMAR_APRES_RENDU.filter((r) => r !== dessiner)
+      lectures.forEach((piste) => { try { piste.stop() } catch (e) {} })
+      volumeMusique.disconnect()
+      if (voix && !tamponVoix) voix.pause()
+      cadre.remove()
+      barre.remove()
+      conseil.remove()
+      if (musique) {
+        musique.volume = VOLUME_MUSIQUE
+        if (tamponMusique && musiqueJouait) musique.play().catch(() => {})
+      }
+      const type = (enregistreur.mimeType || format).split(';')[0]
+      const extension = type === 'video/mp4' ? 'mp4' : 'webm'
+      const nom = `xmar-${expediteur.normalize('NFD').replace(/\p{M}/gu, '').replace(/[^A-Za-z0-9]+/g, '-').toLowerCase()}.${extension}`
+      const fichier = new File([new Blob(morceaux, {type})], nom, {type})
+      montrerVideo(fichier, onFin)
+    })
   }
-  if (voix) {
-    voix.currentTime = 0
-    voix.play().catch(() => {})
-    voix.addEventListener('ended', () => { if (musique) musique.volume = VOLUME_MUSIQUE }, {once: true})
-  }
 
-  const debut = performance.now()
-  enregistreur.start(500)
-  const minuteur = setInterval(() => {
-    const ecoule = (performance.now() - debut) / 1000
-    barre.querySelector('b span').style.width = `${Math.min(100, ecoule / total * 100)}%`
-    barre.querySelector('em').textContent = `${duree(Math.min(ecoule, total))} / ${duree(total)}`
-    if (ecoule >= total) arreter()
-  }, 250)
-
-  const arreter = () => {
-    clearInterval(minuteur)
-    if (enregistreur.state !== 'inactive') enregistreur.stop()
-  }
-
-  enregistreur.addEventListener('stop', () => {
-    window.XMAR_APRES_RENDU = window.XMAR_APRES_RENDU.filter((r) => r !== dessiner)
+  lancer().catch(() => {
     cadre.remove()
     barre.remove()
     conseil.remove()
-    if (musique) musique.volume = VOLUME_MUSIQUE
-    const type = format.split(';')[0]
-    const extension = type === 'video/mp4' ? 'mp4' : 'webm'
-    const nom = `xmar-${expediteur.normalize('NFD').replace(/\p{M}/gu, '').replace(/[^A-Za-z0-9]+/g, '-').toLowerCase()}.${extension}`
-    const fichier = new File([new Blob(morceaux, {type})], nom, {type})
-    montrerVideo(fichier, onFin)
+    onFin(false)
   })
   return true
 }

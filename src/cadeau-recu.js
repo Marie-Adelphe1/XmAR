@@ -4,7 +4,7 @@ import {appeler, cleAppareil} from './serveur'
 import {enAttente, enregistrer, joursAvant, rubanPour} from './mes-cadeaux'
 import {angleVers, creerEclat, creerModele, rebond} from './modele-cadeau'
 import {aDeLaTransparence, creerFigurine3D, creerRotation} from './figurine3d'
-import {dureeVideo, enregistrerVideo} from './video-souvenir'
+import {chargerSon, dureeVideo, enregistrerVideo, prechargerMusique} from './video-souvenir'
 
 const DUREE_OUVERTURE = 1.6
 const LARGEUR_POLAROID = 0.62
@@ -213,7 +213,9 @@ export const creerCadeauRecu = ({cadeau, parent, ui, lecteur, place, onOuverture
 
   const musique = (volume) => { if (window.XMAR_MUSIQUE) window.XMAR_MUSIQUE.volume = volume }
 
-  const majLecture = () => ui.lecture(!lecteur.paused, lecteur.currentTime, lecteur.duration)
+  let dureeVoix = 0
+  const longueurVoix = () => (Number.isFinite(lecteur.duration) && lecteur.duration > 0 ? lecteur.duration : dureeVoix)
+  const majLecture = () => ui.lecture(!lecteur.paused, lecteur.currentTime, longueurVoix())
   const surFin = () => { musique(VOLUME_MUSIQUE); majLecture() }
 
   const basculerVoix = () => {
@@ -308,6 +310,7 @@ export const creerCadeauRecu = ({cadeau, parent, ui, lecteur, place, onOuverture
       expediteur: cadeau.expediteur,
       texte: contenu.texte,
       voix: contenu.voix ? lecteur : null,
+      voixUrl: contenu.voix || null,
       onFin: (gardee) => {
         enregistrement = false
         ui.montrer(cadeau, contenu, rappelsPanneau)
@@ -328,7 +331,7 @@ export const creerCadeauRecu = ({cadeau, parent, ui, lecteur, place, onOuverture
     lecture: () => basculerVoix(),
     telecharger: () => telecharger(),
     video,
-    dureeVideo: () => dureeVideo(contenu?.voix ? lecteur.duration : 0),
+    dureeVideo: () => dureeVideo(contenu?.voix ? longueurVoix() : 0),
   }
 
   const afficher = async (donnees) => {
@@ -363,7 +366,10 @@ export const creerCadeauRecu = ({cadeau, parent, ui, lecteur, place, onOuverture
 
     ui.montrer(cadeau, contenu, rappelsPanneau)
     ui.lectures(cadeau.lectures_restantes)
+    prechargerMusique()
     if (contenu.voix) {
+      dureeVoix = 0
+      chargerSon(contenu.voix).then((tampon) => { if (tampon) dureeVoix = tampon.duration })
       lecteur.src = contenu.voix
       lecteur.addEventListener('ended', surFin)
       ui.lecture(false, 0, 0)
