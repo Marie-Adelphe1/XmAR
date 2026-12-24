@@ -36,3 +36,8 @@ Voix de synthèse générée avec Piper (rhasspy/piper), voix française «siwis
 
 Détourage
 Modèle U²-Net (u2netp), Xuebin Qin et al., licence Apache 2.0, fichier diffusé par le projet rembg.
+
+Vidéo souvenir
+Mediabunny (https://github.com/Vanilagy/mediabunny), par Vanilagy, licence MPL 2.0 : remise en forme des vidéos en MP4 standard.
+@mediabunny/aac-encoder, licence MPL 2.0, qui embarque l'encodeur AAC de FFmpeg (https://ffmpeg.org), licence LGPL 2.1 ou ultérieure.
+Ces bibliothèques sont utilisées sans modification.

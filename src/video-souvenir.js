@@ -35,15 +35,27 @@ const duree = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStar
 
 let style = null
 
-const FORMATS = [
-  'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
-  'video/mp4;codecs=avc1,mp4a.40.2',
-  'video/mp4;codecs="avc1,mp4a.40.2"',
-  'video/webm;codecs=vp8,opus',
-  'video/webm;codecs=vp9,opus',
-  'video/mp4',
-  'video/webm',
-]
+const FORMATS = ['video/mp4;codecs=avc1,mp4a', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+const DELAI_FINITION = 20000
+
+const finaliser = async (blob) => {
+  const mb = await import('mediabunny')
+  if (!(await mb.canEncodeAudio('aac'))) {
+    const {registerAacEncoder} = await import('@mediabunny/aac-encoder')
+    registerAacEncoder()
+  }
+  const input = new mb.Input({source: new mb.BlobSource(blob), formats: mb.ALL_FORMATS})
+  const output = new mb.Output({format: new mb.Mp4OutputFormat({fastStart: 'in-memory'}), target: new mb.BufferTarget()})
+  const conversion = await mb.Conversion.init({input, output, video: {codec: 'avc'}, audio: {codec: 'aac'}})
+  if (!conversion.isValid || conversion.discardedTracks.length) throw new Error('conversion')
+  await conversion.execute()
+  return new Blob([output.target.buffer], {type: 'video/mp4'})
+}
+
+const finaliserOuGarder = (blob) => Promise.race([
+  finaliser(blob).catch(() => blob),
+  new Promise((ok) => setTimeout(() => ok(blob), DELAI_FINITION)),
+])
 
 const formatVideo = () => FORMATS.find((f) => window.MediaRecorder && MediaRecorder.isTypeSupported(f)) || null
 
@@ -211,7 +223,7 @@ export const enregistrerVideo = ({expediteur, texte, voix, voixUrl, onFin}) => {
     const flux = composite.captureStream(IMAGES_PAR_SECONDE)
     sortie.stream.getAudioTracks().forEach((piste) => flux.addTrack(piste))
     const morceaux = []
-    const enregistreur = new MediaRecorder(flux, {mimeType: format, videoBitsPerSecond: 3_000_000, audioBitsPerSecond: 128_000})
+    const enregistreur = new MediaRecorder(flux, {mimeType: format, videoBitsPerSecond: 3_000_000})
     enregistreur.addEventListener('dataavailable', (e) => { if (e.data.size) morceaux.push(e.data) })
 
     window.XMAR_APRES_RENDU = window.XMAR_APRES_RENDU || []
@@ -234,22 +246,24 @@ export const enregistrerVideo = ({expediteur, texte, voix, voixUrl, onFin}) => {
       if (enregistreur.state !== 'inactive') enregistreur.stop()
     }
 
-    enregistreur.addEventListener('stop', () => {
+    enregistreur.addEventListener('stop', async () => {
       window.XMAR_APRES_RENDU = window.XMAR_APRES_RENDU.filter((r) => r !== dessiner)
       lectures.forEach((piste) => { try { piste.stop() } catch (e) {} })
       volumeMusique.disconnect()
       if (voix && !tamponVoix) voix.pause()
       cadre.remove()
-      barre.remove()
       conseil.remove()
+      barre.innerHTML = `<i></i>${t.videoPreparation}`
       if (musique) {
         musique.volume = VOLUME_MUSIQUE
         if (tamponMusique && musiqueJouait) musique.play().catch(() => {})
       }
-      const type = (enregistreur.mimeType || format).split(';')[0]
-      const extension = type === 'video/mp4' ? 'mp4' : 'webm'
+      const brut = new Blob(morceaux, {type: format.split(';')[0]})
+      const video = brut.type === 'video/mp4' ? await finaliserOuGarder(brut) : brut
+      barre.remove()
+      const extension = video.type === 'video/mp4' ? 'mp4' : 'webm'
       const nom = `xmar-${expediteur.normalize('NFD').replace(/\p{M}/gu, '').replace(/[^A-Za-z0-9]+/g, '-').toLowerCase()}.${extension}`
-      const fichier = new File([new Blob(morceaux, {type})], nom, {type})
+      const fichier = new File([video], nom, {type: video.type})
       montrerVideo(fichier, onFin)
     })
   }

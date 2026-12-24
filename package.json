@@ -7,7 +7,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@mediabunny/aac-encoder": "^1.66.8",
     "@supabase/supabase-js": "^2.120.0",
+    "mediabunny": "^1.66.8",
     "onnxruntime-web": "^1.31.1",
     "qrcode-generator": "^2.0.4",
     "three": "^0.183.2"
